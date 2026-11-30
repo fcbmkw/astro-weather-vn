@@ -2715,52 +2715,6 @@ with _ai_panel:
         if st.session_state.get("astro_ai_answer"):
             _answer_slot.markdown(_AI_X_HTML + st.session_state.astro_ai_answer, unsafe_allow_html=True)
 
-# --- LOGIC XỬ LÝ ---
-if _ai_question and _ai_question.strip():
-    user_query = _ai_question.strip()
-
-    if user_query != st.session_state.get("astro_last_processed_query"):
-        st.session_state.astro_last_processed_query = user_query
-        st.session_state.astro_last_question = user_query
-
-        # Placeholder của ô chat là "câu hỏi lần trước" và chỉ đổi sau khi script chạy xong → trong lúc AI đang xử lý
-        # nó vẫn hiện câu cũ. Đổi ngay bằng JS (iframe 0px) để lúc load đã thấy câu mới.
-        try:
-            import json as _json_ph
-            import streamlit.components.v1 as _ph_comp
-            _ph_comp.html(
-                "<script>(function(){try{var t=window.parent.document.querySelector("
-                "'[data-testid=\"stChatInput\"] textarea');if(t)t.placeholder="
-                + _json_ph.dumps(user_query, ensure_ascii=False).replace("</", "<\\/") + ";}catch(e){}})();</script>",
-                height=0)
-        except Exception:
-            pass
-
-        with _answer_slot:
-            st.caption("⏳ AI đang kiểm tra thời tiết & địa điểm...")
-
-        answer, fly_to = ask_astro_ai(user_query)
-        st.session_state.astro_ai_answer = answer
-
-        if fly_to:
-            st.session_state.lat = fly_to["lat"]
-            st.session_state.lon = fly_to["lon"]
-            st.session_state.map_center = [fly_to["lat"], fly_to["lon"]]
-            st.session_state.zoom = 9
-            if fly_to.get("name"):
-                st.session_state.location_name = fly_to["name"]
-            st.session_state.is_custom_point = False
-            try:
-                _ai_day_off = max(0, min(6, int(fly_to.get("day_off") or 0)))
-            except (TypeError, ValueError):
-                _ai_day_off = 0
-            st.session_state.day_offset      = _ai_day_off      # lịch nhảy đúng đêm AI đề xuất (vd Chủ Nhật 06/12)
-            st.session_state.sel_date        = date_options[_ai_day_off]
-            st.session_state._need_fly       = True
-            st.session_state._last_tip       = None
-            st.session_state._skip_prefetch  = True
-        st.rerun()
-# ------------------------------------------------------------------------------ (hết KHỐI C v7)
 
 # ── TEMPERATURE hiện tại (Open-Meteo "current": cập nhật mỗi 15 phút, cả ngày lẫn đêm) ────────────────────
 @st.cache_data(ttl=600, show_spinner=False)
@@ -4653,6 +4607,53 @@ if st.session_state._need_fly:
     _stfolium_kwargs["center"] = st.session_state.map_center
     st.session_state._need_fly = False   # reset ngay — chỉ fly 1 lần
 _render_map(m, _stfolium_kwargs)
+# (Chuyển xuống SAU map: AI chạy lâu, nếu đặt trước map thì map chưa kịp vẽ nên biến mất suốt lúc chờ.)
+# --- LOGIC XỬ LÝ ---
+if _ai_question and _ai_question.strip():
+    user_query = _ai_question.strip()
+
+    if user_query != st.session_state.get("astro_last_processed_query"):
+        st.session_state.astro_last_processed_query = user_query
+        st.session_state.astro_last_question = user_query
+
+        # Placeholder của ô chat là "câu hỏi lần trước" và chỉ đổi sau khi script chạy xong → trong lúc AI đang xử lý
+        # nó vẫn hiện câu cũ. Đổi ngay bằng JS (iframe 0px) để lúc load đã thấy câu mới.
+        try:
+            import json as _json_ph
+            import streamlit.components.v1 as _ph_comp
+            _ph_comp.html(
+                "<script>(function(){try{var t=window.parent.document.querySelector("
+                "'[data-testid=\"stChatInput\"] textarea');if(t)t.placeholder="
+                + _json_ph.dumps(user_query, ensure_ascii=False).replace("</", "<\\/") + ";}catch(e){}})();</script>",
+                height=0)
+        except Exception:
+            pass
+
+        with _answer_slot:
+            st.caption("⏳ AI đang kiểm tra thời tiết & địa điểm...")
+
+        answer, fly_to = ask_astro_ai(user_query)
+        st.session_state.astro_ai_answer = answer
+
+        if fly_to:
+            st.session_state.lat = fly_to["lat"]
+            st.session_state.lon = fly_to["lon"]
+            st.session_state.map_center = [fly_to["lat"], fly_to["lon"]]
+            st.session_state.zoom = 9
+            if fly_to.get("name"):
+                st.session_state.location_name = fly_to["name"]
+            st.session_state.is_custom_point = False
+            try:
+                _ai_day_off = max(0, min(6, int(fly_to.get("day_off") or 0)))
+            except (TypeError, ValueError):
+                _ai_day_off = 0
+            st.session_state.day_offset      = _ai_day_off      # lịch nhảy đúng đêm AI đề xuất (vd Chủ Nhật 06/12)
+            st.session_state.sel_date        = date_options[_ai_day_off]
+            st.session_state._need_fly       = True
+            st.session_state._last_tip       = None
+            st.session_state._skip_prefetch  = True
+        st.rerun()
+# ------------------------------------------------------------------------------ (hết KHỐI C v7)
 
 # ── TOP-CENTER MAP LABEL — NIGHT VERDICT: giữ chỗ ngay dưới map (điền nội dung sau khi có thời tiết) ──
 _verdict_slot = st.empty()
