@@ -1764,6 +1764,10 @@ def _run_best_scan(region="bac", limit=3):
     - Trả về None nếu không có kết quả nào."""
     _TIER_RANK = {"PERFECT NIGHT": 2, "GOOD STARRY NIGHT": 1}
     _locs = _locs_for_region(region, for_best_or_tonight=True)
+    try:   # tải SONG SONG thời tiết cả vùng (trước đây tải lần lượt từng điểm → chậm); sau đó fetch_weather_7days lấy từ kho/cache
+        _wx_prefetch([tuple(_c) for _n, _c in _locs])
+    except Exception:
+        pass
     # candidates: list of (tier_rank, is_weekend, streak, good_hours, date, day_off, loc_name, loc_coords, verdict, moon_illum)
     candidates = []
     _fallback_tiers = Counter()
@@ -1878,6 +1882,10 @@ def _run_tonight_scan(region="bac", limit=3):
     Trả về None nếu không có kết quả nào."""
     _TIER_RANK = {"PERFECT NIGHT": 2, "GOOD STARRY NIGHT": 1}
     _locs = _locs_for_region(region, for_best_or_tonight=True)
+    try:   # tải SONG SONG thời tiết cả vùng (trước đây tải lần lượt từng điểm → chậm); sau đó fetch_weather_7days lấy từ kho/cache
+        _wx_prefetch([tuple(_c) for _n, _c in _locs])
+    except Exception:
+        pass
     day_off = 0
     d = (_night_base_ict + timedelta(days=day_off)).replace(tzinfo=None)
     moon_illum, _ = get_moon_phase_percent(d)
@@ -2253,22 +2261,29 @@ def ask_astro_ai(user_question: str):
     answer_text = None
     last_err = None
 
+    _use_thinking = True     # "suy nghĩ" ở mức thấp: chọn tool + viết 3-5 câu không cần suy luận sâu → nhanh hơn rõ rệt
     for model in ASTRO_AI_MODEL_CANDIDATES:
         for attempt in range(2):  # tối đa 1 lần thử lại cho mỗi model nếu dính 429
             try:
+                _cfg = dict(system_instruction=system_prompt, tools=wrapped_tools)
+                if _use_thinking:
+                    try:
+                        _cfg["thinking_config"] = genai_types.ThinkingConfig(thinking_level="LOW")
+                    except Exception:
+                        _use_thinking = False
                 response = _astro_ai_client.models.generate_content(
                     model=model,
                     contents=contents,
-                    config=genai_types.GenerateContentConfig(
-                        system_instruction=system_prompt,
-                        tools=wrapped_tools,
-                    ),
+                    config=genai_types.GenerateContentConfig(**_cfg),
                 )
                 answer_text = response.text or "(AI không trả lời được, thử lại câu hỏi khác nhé.)"
                 break
             except Exception as e:
                 last_err = e
                 msg = str(e)
+                if _use_thinking and "thinking" in msg.lower():
+                    _use_thinking = False      # model/SDK không hỗ trợ cấu hình này → thử lại không có nó
+                    continue
                 is_quota_err = "429" in msg or "RESOURCE_EXHAUSTED" in msg
                 if is_quota_err and attempt == 0:
                     # Đọc đúng số giây Google yêu cầu chờ (vd "retry in 32.1s")
@@ -2464,6 +2479,7 @@ if st.session_state._scan_scanning:
             st.session_state.lon             = _fb_lon
             st.session_state.map_center      = [_fb_lat, _fb_lon]
             st.session_state.zoom            = _fb_zoom
+            st.session_state._need_fly_zoom  = _fb_zoom
             st.session_state.location_name   = _fb_city_name
             st.session_state.is_custom_point = True
             st.session_state.day_offset      = 0
@@ -2483,6 +2499,7 @@ if st.session_state._scan_scanning:
             st.session_state.lon             = _fb_lon
             st.session_state.map_center      = [_fb_lat, _fb_lon]
             st.session_state.zoom            = _fb_zoom
+            st.session_state._need_fly_zoom  = _fb_zoom
             st.session_state.location_name   = _fb_city_name
             st.session_state.is_custom_point = True
             st.session_state.day_offset      = 0
@@ -4176,7 +4193,7 @@ _ASTRO_SEL_JS = """
     }
   } catch (e) {}
   window.__astroMk = {};
-  var _cm = null, _tipMk = null, _tipT = null;
+  var _cm = null, _tipMk = null, _tipT = null, _rl = [], _rsig = '';
   function setStar(el, on){
     var ic = el.closest ? el.closest('.leaflet-marker-icon') : null;
     if (on) {
@@ -4200,6 +4217,24 @@ _ASTRO_SEL_JS = """
   function apply(sel){
     try {
       if (!sel) return;
+      try {   // vòng tròn nhấp nháy của kết quả AI — vẽ/xoá bằng JS, không cần dựng lại map
+        var _rs = JSON.stringify(sel.rings || []);
+        if (_rs !== _rsig) {
+          _rsig = _rs;
+          if (!document.getElementById('astro-ring-css')) {
+            var _st = document.createElement('style'); _st.id = 'astro-ring-css';
+            _st.textContent = '@keyframes great-night-pulse{0%{transform:translate(-50%,-50%) scale(0.6);opacity:0.9;}70%{transform:translate(-50%,-50%) scale(2.2);opacity:0;}100%{transform:translate(-50%,-50%) scale(0.6);opacity:0;}}.great-night-ring{pointer-events:none!important;overflow:visible!important;}';
+            document.head.appendChild(_st);
+          }
+          for (var _k = 0; _k < _rl.length; _k++) { try { __MAP__.removeLayer(_rl[_k]); } catch (e) {} }
+          _rl = [];
+          (sel.rings || []).forEach(function(r){
+            _rl.push(L.marker([r[0], r[1]], {interactive: false, keyboard: false, icon: L.divIcon({
+              html: '<div style="position:absolute;top:0;left:0;width:64px;height:64px;border-radius:50%;border:3px solid #67e8f9;box-shadow:0 0 14px rgba(103,232,249,0.85);animation:great-night-pulse 1.8s ease-out infinite;pointer-events:none;"></div>',
+              iconSize: [0, 0], iconAnchor: [0, 0], className: 'great-night-ring'})}).addTo(__MAP__));
+          });
+        }
+      } catch (e) {}
       var key = sel.k || '';
       if (window.__astroDbg) { window.__astroDbg.textContent = 'mounts: ' + window.parent.__astroMounts + ' | sel: ' + (key || 'free') + ' | apply#' + (window.__astroN = (window.__astroN || 0) + 1); }
       try {
@@ -4376,10 +4411,7 @@ if _scan_r and _scan_r != "none":
         _add_rings(_all_locs, "#6ee7b7", "rgba(110,231,183,0.8)")
 
 # ── AI CHAT result — vòng tròn nhấp nháy (xanh lơ) quanh các địa điểm AI vừa đề xuất ──
-_ai_ring_locs = st.session_state.get("_ai_rings") or []
-if _ai_ring_locs:
-    _add_rings([(_n, (_la, _lo)) for _n, _la, _lo in _ai_ring_locs],
-               "#67e8f9", "rgba(103,232,249,0.85)")
+# (Vòng tròn AI nay do JS trong map vẽ qua cầu nối __astroSel → kết quả AI mới KHÔNG làm map dựng lại / nháy.)
 
 # (ghim 📍 cho điểm tự do do JS trong map vẽ — xem _ASTRO_SEL_JS)
 
@@ -4564,6 +4596,7 @@ def _render_map(fmap, kwargs):
     if orig is not None and cached and cached[0] == st.session_state._astro_map_sig:
         args = dict(cached[1])
         args["center"] = kwargs.get("center")
+        args["zoom"] = kwargs.get("zoom")
         args["on_change"] = functools.partial(_on_map_change, args["key"])
         orig(**args)
         return
@@ -4579,8 +4612,8 @@ def _render_map(fmap, kwargs):
 # đều làm map reload. Ở đây hash chỉ gồm: tâm/zoom khởi tạo, tile, kết quả scan, vòng tròn AI.
 # Chọn sao / đổi địa điểm KHÔNG nằm trong đó (đã được JS trong map tự xử lý qua cầu nối __astroSel).
 st.session_state._astro_map_sig = repr((
-    st.session_state.map_center, st.session_state.zoom, st.session_state.map_tile,
-    repr(st.session_state.get("_scan_result")), repr(st.session_state.get("_ai_rings")),
+    st.session_state.map_tile,
+    repr(st.session_state.get("_scan_result")),
     st.session_state.get("_scan_best"), st.session_state.get("_scan_tonight"),
     (datetime.utcnow() + timedelta(hours=7)).strftime("%Y-%m-%d"),
 ))
@@ -4605,6 +4638,9 @@ _stfolium_kwargs = dict(
 )
 if st.session_state._need_fly:
     _stfolium_kwargs["center"] = st.session_state.map_center
+    _fz = st.session_state.pop("_need_fly_zoom", None)
+    if _fz:
+        _stfolium_kwargs["zoom"] = _fz     # center/zoom đổi chỉ bay camera, KHÔNG dựng lại map
     st.session_state._need_fly = False   # reset ngay — chỉ fly 1 lần
 _render_map(m, _stfolium_kwargs)
 # (Chuyển xuống SAU map: AI chạy lâu, nếu đặt trước map thì map chưa kịp vẽ nên biến mất suốt lúc chờ.)
@@ -4640,6 +4676,7 @@ if _ai_question and _ai_question.strip():
             st.session_state.lon = fly_to["lon"]
             st.session_state.map_center = [fly_to["lat"], fly_to["lon"]]
             st.session_state.zoom = 9
+            st.session_state._need_fly_zoom = 9
             if fly_to.get("name"):
                 st.session_state.location_name = fly_to["name"]
             st.session_state.is_custom_point = False
@@ -5013,6 +5050,7 @@ _sel_payload = _json_sel.dumps({
     "lat": round(float(st.session_state.lat), 5), "lon": round(float(st.session_state.lon), 5),
     "k": _sel_key, "name": _strip_loc_num(str(st.session_state.location_name)),
     "tok": st.session_state.get("_tip_click_id", 0), "sec": _TIP_SECONDS,
+    "rings": [[round(float(_r[1]), 5), round(float(_r[2]), 5)] for _r in (st.session_state.get("_ai_rings") or [])],
 }, ensure_ascii=False).replace("</", "<\\/")
 _mkw_comp.html("<script>(function(){try{var P=window.parent;P.__astroSel=" + _sel_payload
                + ";P.dispatchEvent(new P.CustomEvent('astro-sel'));}catch(e){}})();</script>", height=0)
