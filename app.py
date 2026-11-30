@@ -2723,6 +2723,19 @@ if _ai_question and _ai_question.strip():
         st.session_state.astro_last_processed_query = user_query
         st.session_state.astro_last_question = user_query
 
+        # Placeholder của ô chat là "câu hỏi lần trước" và chỉ đổi sau khi script chạy xong → trong lúc AI đang xử lý
+        # nó vẫn hiện câu cũ. Đổi ngay bằng JS (iframe 0px) để lúc load đã thấy câu mới.
+        try:
+            import json as _json_ph
+            import streamlit.components.v1 as _ph_comp
+            _ph_comp.html(
+                "<script>(function(){try{var t=window.parent.document.querySelector("
+                "'[data-testid=\"stChatInput\"] textarea');if(t)t.placeholder="
+                + _json_ph.dumps(user_query, ensure_ascii=False).replace("</", "<\\/") + ";}catch(e){}})();</script>",
+                height=0)
+        except Exception:
+            pass
+
         with _answer_slot:
             st.caption("⏳ AI đang kiểm tra thời tiết & địa điểm...")
 
