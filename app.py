@@ -2326,11 +2326,13 @@ def ask_astro_ai(user_question: str):
         loc = data if "lat" in data else data.get("best")
         if loc and "lat" in loc:
             fly_to = {"lat": loc["lat"], "lon": loc["lon"],
-                      "name": loc.get("matched_name") or loc.get("location_name")}
+                      "name": loc.get("matched_name") or loc.get("location_name"),
+                      "day_off": loc.get("days_from_today", 0)}
 
     if _named:      # ghim map theo địa điểm đầu tiên AI nêu
         _l = _named[0]
-        fly_to = {"lat": _l["lat"], "lon": _l["lon"], "name": _l.get("matched_name") or _l.get("location_name")}
+        fly_to = {"lat": _l["lat"], "lon": _l["lon"], "name": _l.get("matched_name") or _l.get("location_name"),
+                  "day_off": _l.get("days_from_today", 0)}
 
     return answer_text, fly_to
 # ------------------------------------------------------------------------------ (hết KHỐI B)
@@ -2735,8 +2737,12 @@ if _ai_question and _ai_question.strip():
             if fly_to.get("name"):
                 st.session_state.location_name = fly_to["name"]
             st.session_state.is_custom_point = False
-            st.session_state.day_offset      = 0
-            st.session_state.sel_date        = date_options[0]
+            try:
+                _ai_day_off = max(0, min(6, int(fly_to.get("day_off") or 0)))
+            except (TypeError, ValueError):
+                _ai_day_off = 0
+            st.session_state.day_offset      = _ai_day_off      # lịch nhảy đúng đêm AI đề xuất (vd Chủ Nhật 06/12)
+            st.session_state.sel_date        = date_options[_ai_day_off]
             st.session_state._need_fly       = True
             st.session_state._last_tip       = None
             st.session_state._skip_prefetch  = True
@@ -5454,7 +5460,7 @@ with col_left:
         _dyn_parts.append(
             f".st-key-nav1 .st-key-dbtn_{_i} button p{{color:{_DAY_TXT.get(_c, '#bfdbfe')} !important;}}"
         )
-    _WD = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+    _WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     for _i, (_lb, _dd) in enumerate(zip(_DAY_BTN_LABELS, _DAY_BTN_DATES)):
         _sub = f"({_WD[_dd.weekday()]})" if "/" in _lb else f"{_dd.day:02d}/{_dd.month:02d} ({_WD[_dd.weekday()]})"
         _dyn_parts.append(
