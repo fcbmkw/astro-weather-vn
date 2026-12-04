@@ -3341,7 +3341,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       // so với view hiện tại của Leaflet rồi áp transform. Khi dừng, nạp iframe mới rồi mới thay.
       function _lpmSync(c, z, anim) {
         var f = _lpmVisible;
-        if (!f || !f._base) return;
+        if (!f || !f._base || f._hold) return;
         var pb = map.project(f._base.center, z), pc = map.project(c, z);
         var s = Math.pow(2, z - f._base.zoom);
         f.style.transition = anim ? 'transform 0.25s cubic-bezier(0,0,0.25,1)' : 'none';
@@ -3362,13 +3362,17 @@ _COMBINED_CTRL_TEMPLATE = Template("""
         nf.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
         nf.style.cssText = ('position:absolute;top:-40%;left:-40%;width:180%;height:180%;border:none;'
           + 'will-change:transform;transform-origin:50% 50%;'
-          + 'z-index:1;pointer-events:none;visibility:' + (_lpmVisible ? 'hidden' : 'visible') + ';');
+          + 'z-index:1;pointer-events:none;transition:opacity .35s ease;opacity:' + (_lpmVisible ? '0' : '1') + ';');
         nf.onload = function() {
-          if (_lpmPending !== nf) return;
-          nf.style.visibility = 'visible';
-          if (_lpmVisible && _lpmVisible.parentNode) _lpmVisible.parentNode.removeChild(_lpmVisible);
-          _lpmVisible = nf; _lpmPending = null;
-          _lpmSync(map.getCenter(), map.getZoom(), false);   // bù phần map đã di chuyển trong lúc nạp
+          // Iframe "load" xong thì dữ liệu bản đồ bên trong vẫn đang vẽ → chờ thêm rồi mới thay khung cũ.
+          setTimeout(function() {
+            if (_lpmPending !== nf) return;
+            var old = _lpmVisible;
+            _lpmVisible = nf; _lpmPending = null;
+            nf.style.opacity = '1';
+            _lpmSync(map.getCenter(), map.getZoom(), false);   // bù phần map đã di chuyển trong lúc nạp
+            if (old) setTimeout(function() { if (old.parentNode) old.parentNode.removeChild(old); }, 400);
+          }, _lpmVisible ? (isW ? 1200 : 500) : 0);
         };
         _lpmPending = nf;
         nf.src = src;
@@ -3376,6 +3380,21 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       }
       map.on('move', function() {
         if (_curTileMode === 'lightpol' || _curTileMode === 'windy') _lpmSync(map.getCenter(), map.getZoom(), false);
+      });
+      // Nhảy XA (chọn địa điểm khác): khung cũ bị kéo ra ngoài màn hình sẽ lộ khoảng trắng.
+      // → giữ khung cũ che kín map (làm tối + mờ nhẹ để biết đang tải) cho tới khi khung mới sẵn sàng.
+      map.on('viewreset', function() {
+        var f = _lpmVisible;
+        if (!f || !f._base || (_curTileMode !== 'lightpol' && _curTileMode !== 'windy')) return;
+        var z = map.getZoom(), size = map.getSize();
+        var d = map.project(f._base.center, z).subtract(map.project(map.getCenter(), z));
+        var k = Math.pow(2, z - f._base.zoom);
+        if (Math.abs(d.x) > size.x * (0.9 * k - 0.5) || Math.abs(d.y) > size.y * (0.9 * k - 0.5)) {
+          f._hold = true;
+          f.style.transition = 'filter .2s ease';
+          f.style.transform = 'none';
+          f.style.filter = 'brightness(.55) blur(3px)';
+        }
       });
       map.on('zoomanim', function(e) {
         if (_curTileMode === 'lightpol' || _curTileMode === 'windy') _lpmSync(e.center, e.zoom, true);
@@ -4224,6 +4243,26 @@ _ASTRO_SEL_JS = """
     }
   } catch (e) {}
   window.__astroMk = {};
+  try { __MAP__.getContainer().style.background = '#0b1220'; } catch (e) {}   // chờ tải ảnh: nền tối thay vì trắng
+  var _pre = {};
+  function prefetchTiles(rings){   // tải sẵn vào cache trình duyệt ảnh nền quanh từng địa điểm, ở mức zoom đang xem
+    try {
+      var map = __MAP__, size = map.getSize();
+      map.eachLayer(function(l){
+        if (!(l instanceof L.TileLayer) || l._tileZoom === undefined || l.options.opacity === 0) return;
+        var ts = l.getTileSize().x, z = l._tileZoom;
+        (rings || []).forEach(function(r){
+          var c = map.project([r[0], r[1]], z), half = size.divideBy(2 * Math.pow(2, map.getZoom() - z));
+          var a = c.subtract(half).divideBy(ts).floor(), b = c.add(half).divideBy(ts).floor(), n = 0;
+          for (var x = a.x; x <= b.x; x++) for (var y = a.y; y <= b.y && n < 40; y++, n++) {
+            var pt = L.point(x, y); pt.z = z;
+            var url = l.getTileUrl(pt);
+            if (!_pre[url]) { _pre[url] = new Image(); _pre[url].src = url; }
+          }
+        });
+      });
+    } catch (e) {}
+  }
   var _cm = null, _tipMk = null, _tipT = null, _rl = [], _rsig = '';
   function setStar(el, on){
     var ic = el.closest ? el.closest('.leaflet-marker-icon') : null;
@@ -4266,6 +4305,7 @@ _ASTRO_SEL_JS = """
           });
         }
       } catch (e) {}
+      setTimeout(function(){ prefetchTiles(sel.rings); }, 1200);
       var key = sel.k || '';
       if (window.__astroDbg) { window.__astroDbg.textContent = 'mounts: ' + window.parent.__astroMounts + ' | sel: ' + (key || 'free') + ' | apply#' + (window.__astroN = (window.__astroN || 0) + 1); }
       try {
@@ -4782,9 +4822,13 @@ if _ai_rows:
             f'</div>')
     st.markdown(f"""
 <div style="position:relative;margin-top:-644px;height:0;overflow:visible;z-index:9998;pointer-events:none;">
-<div style="
-  position:absolute;top:584px;left:2px;transform:translateY(-100%) scale(0.6667);transform-origin:left bottom;
-  width:340px;max-width:calc((100% - 12px) * 1.5);
+<style>
+.ai-sum{{transform:translateY(-100%) scale(0.6667);max-width:calc((100% - 12px) * 1.5);}}
+@media (min-width:768px) and (pointer:fine){{.ai-sum{{transform:translateY(-100%) scale(0.85);max-width:calc((100% - 12px) * 1.17);}}}}
+</style>
+<div class="ai-sum" style="
+  position:absolute;top:584px;left:2px;transform-origin:left bottom;
+  width:340px;
   background:rgba(4,22,32,0.95);border:1.5px solid rgba(103,232,249,0.80);
   border-radius:10px;padding:8px 12px;
   font-family:sans-serif;
@@ -5536,7 +5580,7 @@ with col_right:
                     _c = "#6ee7b7" if _tier == "PERFECT NIGHT" else "#93c5fd"
                     _chips += (f'<span title="{_fn} — {_tier}" style="color:{_c};font-weight:600;'
                                f'max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
-                               f'{_sn}<span style="color:#cbd5e1;font-weight:400;">({_th_date(_off)})</span></span>')
+                               f'{_sn}<span style="color:#cbd5e1;font-weight:400;font-size:9px;">({_th_date(_off)})</span></span>')
                 if len(_hits) > _TH_MAX_SHOW:
                     _more = "&#10;".join(f"{h[1]} ({_th_date(h[3])})" for h in _hits[_TH_MAX_SHOW:])
                     _chips += (f'<span title="{_more}" style="color:#94a3b8;flex:0 0 auto;">'
@@ -5546,21 +5590,27 @@ with col_right:
             else:
                 _chips = '<span style="color:#64748b;font-weight:600;">None</span>'
             _th_rows += (
-                f'<div style="display:flex;align-items:flex-start;gap:6px;'
+                f'<div style="display:flex;align-items:flex-start;gap:4px;'
                 f'background:rgba(255,255,255,0.04);border:1px solid #1e293b;border-radius:6px;'
-                f'padding:2px 6px;font-size:10px;line-height:16px;">'
-                f'<span style="flex:0 0 56px;color:{_lbl_col};font-weight:700;">'
+                f'padding:0 5px;font-size:10px;line-height:14px;">'
+                f'<span style="flex:0 0 50px;color:{_lbl_col};font-weight:700;">'
                 f'{_TH_LABELS.get(_rk, _rk.title())}</span>'
-                f'<div style="display:flex;flex-wrap:wrap;column-gap:8px;min-width:0;flex:1;">{_chips}</div>'
+                f'<div style="display:flex;flex-wrap:wrap;column-gap:6px;min-width:0;flex:1;">{_chips}</div>'
                 f'</div>'
             )
         _html = (
-            '<div style="margin-top:8px;">'
-            '<div style="font-size:12px;color:#94a3b8;font-weight:700;margin-bottom:6px;letter-spacing:0.5px;">'
+            '<div style="margin-top:0;">'
+            '<div style="font-size:11px;color:#94a3b8;font-weight:700;line-height:14px;margin-bottom:2px;letter-spacing:0.5px;">'
             '\U0001f31f HIGHLIGHT THIS WEEK</div>'
             f'<div style="display:flex;flex-direction:column;gap:2px;width:100%;">{_th_rows}</div>'
             '</div>')
         return _html
+
+    st.markdown("""<style>
+@media (min-width: 641px) {
+    .metric-card { padding: 8px 14px !important; margin-bottom: 6px !important; }
+}
+</style>""", unsafe_allow_html=True)
 
     # ── Dropdown nguồn thời tiết (giống bản JP): Blend / ECMWF / ICON ───────────────
     _WX_DISP = {"Blend": "🔀 Blend (ECMWF+ICON)", "ECMWF": "EU (ECMWF)", "ICON": "DE (ICON)"}
