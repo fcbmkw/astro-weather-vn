@@ -245,11 +245,14 @@ div.st-key-nav_box[data-testid="stVerticalBlock"] {
 .wx-card .wx-table th, .wx-card .wx-table td { text-align: center !important; }
 .wx-card .wx-table td > div[style*="display:flex"] { justify-content: center !important; }
 
-/* ── Điện thoại: map thấp hơn (520px) ── */
+/* ── Map: desktop 600px, điện thoại 520px ── */
+:root { --ms: -25px; }   /* desktop: map 600px (575 - (-25)) */
+iframe[title="streamlit_folium.st_folium"] { height: calc(575px - var(--ms)) !important; }
 @media (max-width: 600px) {
     :root { --ms: 55px; }
-    iframe[title="streamlit_folium.st_folium"] { height: calc(575px - var(--ms)) !important; }
 }
+/* ảnh st.image (GPV…): bỏ nút phóng to toàn màn hình ở góc trên phải */
+[data-testid="stElementToolbar"], [data-testid="StyledFullScreenButton"], button[title="View fullscreen"] { display: none !important; }
 /* ── Mọi màn hình (desktop + điện thoại): bớt khoảng trống ── */
 [data-testid="stMainBlockContainer"] { padding-top: 8px !important; }
     /* khối chỉ chứa <style> (cao 0) vẫn chiếm 1 khoảng gap → triệt phần gap, chỉ với các khối nằm TRƯỚC map */
@@ -4156,6 +4159,30 @@ _SearchControl(loc_list=_loc_js_list, alias_dict=_kanji_alias_js,
                has_results=bool(st.session_state._scan_result is not None or st.session_state.get("_ai_rings"))).add_to(m)
 
 # ── CSS cho tooltip (hover) ────────────────────────────────────────────────────
+_TT_JS = """
+/* iframe được kéo cao hơn lúc khởi tạo (575→600px) → báo Leaflet đo lại kích thước để tile phủ kín, hết dải trắng */
+(function(){
+  function fix(){
+    for (var k in window){ try{ var o = window[k]; if (o && typeof L !== 'undefined' && o instanceof L.Map) o.invalidateSize(false); }catch(e){} }
+  }
+  [0,200,600,1500,3000].forEach(function(t){ setTimeout(fix,t); });
+  /* chỉ 1 tooltip (ảnh + info) tại 1 thời điểm; kéo/zoom map thì đóng hết (tránh chồng 2-4 popup khi lướt chuột) */
+  function maps(){ var a=[]; for (var k in window){ try{ var o=window[k]; if (o && typeof L !== 'undefined' && o instanceof L.Map && a.indexOf(o)<0) a.push(o); }catch(e){} } return a; }
+  function closeAll(map, keep){
+    map.eachLayer(function(l){ try{ if (l !== keep && l.getTooltip && l.getTooltip() && l.isTooltipOpen && l.isTooltipOpen()) l.closeTooltip(); }catch(e){} });
+    document.querySelectorAll('.leaflet-tooltip').forEach(function(el){ if (!keep || !keep.getTooltip || el !== (keep.getTooltip()||{})._container) el.remove(); });
+  }
+  function wire(){
+    maps().forEach(function(map){
+      if (map.__ttWired) return; map.__ttWired = true;
+      map.on('tooltipopen', function(e){ closeAll(map, e.tooltip && e.tooltip._source); });
+      map.on('movestart zoomstart dragstart', function(){ closeAll(map, null); });
+    });
+  }
+  var _n = 0, _iv = setInterval(function(){ wire(); fix(); if (++_n > 100) clearInterval(_iv); }, 400);   // map có thể dựng muộn → thử lại tới ~40s
+  window.addEventListener('load', fix); window.addEventListener('resize', fix);
+})();
+"""
 m.get_root().html.add_child(folium.Element("""
 <style>
 .leaflet-tooltip {
@@ -4168,14 +4195,14 @@ m.get_root().html.add_child(folium.Element("""
 }
 .leaflet-tooltip::before { display: none !important; }
 .leaflet-control-attribution { display: none !important; }
+/* map bên trong luôn lấp đầy khung iframe (desktop 600px, phone 520px) */
+html, body { height: 100% !important; }
+#map_div, #map_div2 { height: 100vh !important; }
 /* ── Điện thoại (map hẹp). Desktop giữ nguyên. ── */
 @media (max-width: 600px) {
     /* popup ảnh + info: thu còn ~55% (cả chữ) */
     .leaflet-tooltip { padding: 3px !important; }
     .leaflet-tooltip > div { zoom: 0.55; }
-    /* map thấp hơn (khung iframe 480px) → map bên trong co theo, không bị cắt mất nút góc dưới */
-    html, body { height: 100% !important; }
-    #map_div, #map_div2 { height: 100vh !important; }
     /* sát mép trái / trên */
     .leaflet-left .leaflet-control { margin-left: 2px !important; }
     .leaflet-top .leaflet-control { margin-top: 2px !important; }
@@ -4466,6 +4493,7 @@ class _AstroSelJS(MacroElement):
         self.js_body = js_body
 
 _AstroSelJS(_ASTRO_SEL_JS.replace("__MAP__", m.get_name()).replace("__REG__", "".join(_astro_mk_reg))).add_to(m)
+_AstroSelJS(_TT_JS).add_to(m)
 
 is_bookmark = any(abs(c[0]-st.session_state.lat)<0.001 and abs(c[1]-st.session_state.lon)<0.001
                   for c in LOCATION_DATABASE.values())
@@ -5788,6 +5816,7 @@ with col_left:
 <style>
 /* ── Pull col_left content closer to map ── */
 .st-key-nav_box { margin-top: -58px !important; }
+@media (min-width: 601px) { .stHorizontalBlock:has(.st-key-nav_box) > [data-testid="stColumn"]:last-child { margin-top: -93px !important; } }
 
 /* LPM button is now a floating map control (bottomright) */
 
