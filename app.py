@@ -251,6 +251,21 @@ iframe[title="streamlit_folium.st_folium"] { height: calc(575px - var(--ms)) !im
 @media (max-width: 600px) {
     :root { --ms: 55px; }
 }
+[data-testid="stElementContainer"]:has(iframe[title="streamlit_folium.st_folium"]) { position: relative; }
+body.astro-menu-open [data-testid="stElementContainer"]:has(iframe[title="streamlit_folium.st_folium"]) { z-index: 10001; }
+div[data-testid="stDialog"] > div { background: #0f172a !important; color: #e2e8f0 !important; border: 1px solid rgba(255,255,255,.14); }
+div[data-testid="stDialog"] [role="dialog"] h2, div[data-testid="stDialog"] [role="dialog"] button svg { color: #f1f5f9 !important; fill: #f1f5f9; }
+div[data-testid="stDialog"] [role="dialog"] [data-testid="stCaptionContainer"] { color: #94a3b8 !important; }
+div[data-testid="stDialog"] [role="dialog"] button[kind="secondary"] { background: rgba(255,255,255,.06) !important; color: #e2e8f0 !important; border: 1px solid rgba(255,255,255,.18) !important; }
+div[data-testid="stDialog"] [role="dialog"] { width: 330px !important; max-width: 94vw !important; }
+div[data-testid="stDialog"] > div { width: 330px !important; max-width: 94vw !important; background: rgba(14,22,40,.80) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-radius: 18px; }
+div[data-testid="stDialog"] [role="dialog"] button[kind="secondary"] { background: rgba(251,191,36,.18) !important; color: #fcd34d !important; border: 1px solid rgba(251,191,36,.35) !important; min-height: 28px !important; padding: 0 !important; }
+div[data-testid="stDialog"] [role="dialog"] button[kind="secondary"] p { font-size: 12px !important; }
+div[data-testid="stDialog"] [role="dialog"] h2 { font-size: 15px !important; color: #fcd34d !important; }
+.st-key-moon_wrap { position: relative; }
+.st-key-moon_wrap [data-testid="stElementContainer"]:has(button) { position: absolute !important; top: 4px; left: 4px; width: 128px !important; height: 28px; margin: 0 !important; z-index: 3; }
+.st-key-moon_wrap [data-testid="stElementContainer"]:has(button) [data-testid="stButton"] { height: 100%; }
+.st-key-moon_wrap [data-testid="stElementContainer"]:has(button) button { width: 100% !important; height: 100% !important; min-height: 0 !important; opacity: 0; cursor: pointer; }
 /* ảnh st.image (GPV…): bỏ nút phóng to toàn màn hình ở góc trên phải */
 [data-testid="stElementToolbar"], [data-testid="StyledFullScreenButton"], button[title="View fullscreen"] { display: none !important; }
 /* ── Mọi màn hình (desktop + điện thoại): bớt khoảng trống ── */
@@ -288,15 +303,15 @@ if UI_AURORA:
 
 /* Card kính mờ (glassmorphism) */
 .metric-card {
-    background: linear-gradient(145deg, rgba(30,41,59,.55), rgba(15,23,42,.42)) !important;
-    -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+    background: linear-gradient(145deg, rgba(30,41,59,.28), rgba(15,23,42,.16)) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
     border: 1px solid rgba(255,255,255,.09) !important;
     box-shadow: 0 10px 32px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.10) !important;
 }
 /* Bảng thời tiết: kính tối viền cam neon */
 .wx-card {
-    background: linear-gradient(180deg, rgba(40,18,6,.78), rgba(18,8,2,.86)) !important;
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    background: linear-gradient(180deg, rgba(60,26,8,.36), rgba(24,10,3,.46)) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
     border: 1px solid rgba(251,146,60,.45) !important;
     box-shadow: 0 12px 36px rgba(0,0,0,.50), 0 0 34px rgba(251,146,60,.16), inset 0 1px 0 rgba(255,255,255,.08) !important;
 }
@@ -467,6 +482,64 @@ def _moon_icon(desc):
         if d.startswith(key):
             return ic
     return "🌙"
+
+# ── LỊCH TRĂNG (cửa sổ nhỏ mở từ khung MOON PHASE) ───────────────────────────────
+import contextlib as _ctxlib
+_moon_dlg_deco = getattr(st, "dialog", None) or getattr(st, "experimental_dialog", None)
+_moon_dlg = _moon_dlg_deco is not None
+
+def _moon_calendar_body():
+    import calendar as _cal
+    _base = st.session_state.get("_moon_base") or (target_date.year, target_date.month)
+    _idx = _base[0] * 12 + (_base[1] - 1) + int(st.session_state.get("_moon_mo", 0))
+    _y, _m = _idx // 12, _idx % 12 + 1
+    def _mv(delta):
+        st.session_state._moon_mo = int(st.session_state.get("_moon_mo", 0)) + delta
+    _c1, _c2, _c3 = st.columns([1, 3, 1])
+    _c1.button("◀", key="_moon_prev", on_click=_mv, args=(-1,), use_container_width=True)
+    _c3.button("▶", key="_moon_next", on_click=_mv, args=(1,), use_container_width=True)
+    _c2.markdown(f"<div style='text-align:center;font-size:14px;font-weight:700;color:#fbbf24;padding-top:5px'>"
+                 f"{_cal.month_name[_m]} {_y}</div>", unsafe_allow_html=True)
+    _today = datetime.now(timezone(timedelta(hours=9))).date()
+    _sel = (target_date.year, target_date.month, target_date.day)
+    _TAGS = ["New", "1st Q", "Full", "Last Q"]
+    _grid = "display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;"
+    _parts = [f'<div style="{_grid}text-align:center;font-size:9.5px;font-weight:700;color:#94a3b8;letter-spacing:.05em;margin:2px 0 3px">'
+              + "".join(f"<span>{w}</span>" for w in ("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")) + "</div>",
+              f'<div style="{_grid}">']
+    for _wk in _cal.Calendar(firstweekday=6).monthdayscalendar(_y, _m):
+        for _dd in _wk:
+            if _dd == 0:
+                _parts.append("<div></div>")
+                continue
+            _d = datetime(_y, _m, _dd)
+            _il, _ph = _moon_state(_d)
+            _ph2 = _moon_state(_d + timedelta(days=1))[1]
+            _tag = ""
+            for _k in range(4):
+                _t = _k * 0.25
+                if (_k == 0 and _ph2 < _ph) or (_k > 0 and _ph < _t <= _ph2):
+                    _tag = _TAGS[_k]
+            _is_sel = (_y, _m, _dd) == _sel
+            _is_today = _d.date() == _today
+            _bd = "#fbbf24" if _is_sel else ("rgba(251,191,36,.45)" if _is_today else "rgba(255,255,255,.07)")
+            _bg = "rgba(251,191,36,.14)" if _is_sel else "rgba(255,255,255,.04)"
+            _nc = "#fcd34d" if _is_sel else "#e2e8f0"
+            _parts.append(
+                f'<div style="display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 0 1px;border-radius:8px;'
+                f'border:1.5px solid {_bd};background:{_bg};min-height:38px">'
+                f'<span style="font-size:10px;font-weight:700;color:{_nc}">{_dd}</span>'
+                f'<img src="data:image/svg+xml;base64,{_moon_img_b64(_d, size=34, ring=True)}" width="19" height="19" alt="" style="display:block">'
+                f'<span style="font-size:8px;color:#a8b5c9">{_il:.0f}%</span>'
+                f'<span style="font-size:8px;font-weight:700;color:#fbbf24;min-height:10px">{_tag}</span></div>')
+    _parts.append("</div>")
+    st.markdown("".join(_parts), unsafe_allow_html=True)
+
+if _moon_dlg:
+    try:
+        _moon_calendar_dialog = _moon_dlg_deco("Moon calendar", width="small")(_moon_calendar_body)
+    except TypeError:
+        _moon_calendar_dialog = _moon_dlg_deco("Moon calendar")(_moon_calendar_body)
 
 @st.cache_data(ttl=86400, show_spinner=False)  # cache 24 giờ — quỹ đạo trăng không đổi trong ngày
 def calculate_exact_moon_altitude_ephem(lat, lon, year, month, day, hour_local, utc_offset_h=7.0):
@@ -882,6 +955,35 @@ def _wx_prefetch_store():
     """Kho dùng chung giữa các lần rerun: data = kết quả đã tải sẵn, at = thời điểm tải (epoch giây)."""
     return {"data": {}, "at": {}}
 
+@st.cache_resource
+def _wx_sum_store():
+    """Tóm tắt đêm nay của từng địa điểm cho menu vùng miền trên map: {"lat,lon": [nhiệt độ, %mây, tình trạng]}."""
+    return {}
+
+def _wx_tonight_summary(hourly, utc_off):
+    """[nhiệt độ ~21h, % mây trung bình 18:00→06:00, 'clear|partly|cloudy|rain|snow'] hoặc None nếu thiếu dữ liệu."""
+    try:
+        times = hourly.get("time") or []
+        if not times:
+            return None
+        pos = {t: i for i, t in enumerate(times)}
+        now_loc = datetime.utcnow() + timedelta(seconds=utc_off)
+        base = now_loc - timedelta(days=1) if now_loc.hour < 6 else now_loc
+        d0, d1 = base.strftime("%Y-%m-%d"), (base + timedelta(days=1)).strftime("%Y-%m-%d")
+        slots = [f"{d0}T{h:02d}:00" for h in range(18, 24)] + [f"{d1}T{h:02d}:00" for h in range(0, 7)]
+        idxs = [pos[s] for s in slots if s in pos]
+        if not idxs:
+            return None
+        cl = [get_val_blended(hourly, "cloud_cover", i, 12.0)[0] for i in idxs]
+        pr = sum(get_val_blended(hourly, "precipitation", i, 12.0)[0] for i in idxs)
+        tp = get_val_blended(hourly, "temperature_2m", idxs[min(3, len(idxs) - 1)], 12.0)[0]
+        cloud = sum(cl) / len(cl)
+        cond = ("snow" if (pr >= 0.3 and tp <= 1.5) else "rain" if pr >= 0.3 else
+                "clear" if cloud <= 25 else "partly" if cloud <= 65 else "cloudy")
+        return [int(round(tp)), int(round(cloud)), cond]
+    except Exception:
+        return None
+
 def _wx_prefetch(coords, workers=8, budget=25):
     """Tải song song thời tiết cho nhiều toạ độ (chỉ requests thuần, không đụng streamlit trong thread).
     Kết quả để trong kho; _fetch_weather_raw (có cache) sẽ lấy ra dùng -> cache vẫn ghi ở thread chính.
@@ -910,6 +1012,9 @@ def _wx_prefetch(coords, workers=8, budget=25):
         if res and res[2] != "offline":      # lỗi thì bỏ qua điểm này
             store["data"][c] = res
             store["at"][c] = now
+            _sm = _wx_tonight_summary(res[0], res[1])
+            if _sm:
+                _wx_sum_store()[f"{c[0]:.4f},{c[1]:.4f}"] = _sm
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def _fetch_weather_raw(lat, lon):
@@ -973,6 +1078,7 @@ def fetch_weather_7days(lat, lon, source="ECMWF"):
 def _start_wx_warmup():
     import threading
     store = _wx_prefetch_store()                       # lấy ở main thread, truyền vào thread nền
+    _sum = _wx_sum_store()
     coords = list(dict.fromkeys(tuple(c[:2]) for c in LOCATION_DATABASE.values()))
     def _run():
         import time as _t
@@ -992,6 +1098,9 @@ def _start_wx_warmup():
                         if res and res[2] != "offline":
                             store["data"][c] = res
                             store["at"][c] = _t.time()
+                            _sm = _wx_tonight_summary(res[0], res[1])
+                            if _sm:
+                                _sum[f"{c[0]:.4f},{c[1]:.4f}"] = _sm
             except Exception:
                 pass
             _t.sleep(600)
@@ -2864,6 +2973,7 @@ m = folium.Map(
     location=st.session_state.map_center,
     zoom_start=st.session_state.zoom,
     tiles=None,           # không load tile mặc định; tile được inject qua JS bên dưới
+    zoom_control=False,   # nút +/− do _SearchControl thêm ở góc trên-phải
     prefer_canvas=True,   # dùng Canvas renderer → ít DOM node hơn, scroll mượt hơn
 )
 
@@ -2980,7 +3090,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       var infoRow = L.DomUtil.create('div', '', col);
       infoRow.style.cssText = (
         'order:3;display:flex;align-items:center;gap:6px;'
-        + 'background:rgba(15,23,42,0.88);border:1px solid #334155;'
+        + 'background:rgba(15,23,42,0.30);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);border:1px solid #334155;'
         + 'border-radius:8px;padding:3px 8px;'
         + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);'
       );
@@ -3059,7 +3169,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       // ── Row 2: Windy | Satellite | Himawari ─────────────────────────────────
       var tileRow = L.DomUtil.create('div', 'astro-tabs', col);
       tileRow.style.cssText = (
-        'order:2;display:flex;gap:4px;background:rgba(15,23,42,0.88);'
+        'order:2;display:flex;gap:4px;background:rgba(15,23,42,0.30);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);'
         + 'border:1px solid #334155;border-radius:8px;padding:5px 8px;'
         + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);'
       );
@@ -3127,7 +3237,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       var himRow = L.DomUtil.create('div', '', col);
       himRow.style.cssText = (
         'order:1;display:none;align-items:center;gap:6px;'
-        + 'background:rgba(15,23,42,0.88);border:1px solid #334155;'
+        + 'background:rgba(15,23,42,0.30);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);border:1px solid #334155;'
         + 'border-radius:8px;padding:4px 8px;box-shadow:0 2px 8px rgba(0,0,0,0.6);'
       );
       var himPlay = L.DomUtil.create('button', '', himRow);
@@ -3546,7 +3656,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       // ── Windy: chọn layer ngay trên app (vì nền Windy không nhận chuột nữa) ──────
       var windyRow = L.DomUtil.create('div', '', col);
       windyRow.style.cssText = 'order:1;display:none;align-items:center;gap:6px;'
-        + 'background:rgba(15,23,42,0.88);border:1px solid #334155;border-radius:8px;padding:4px 8px;'
+        + 'background:rgba(15,23,42,0.30);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);border:1px solid #334155;border-radius:8px;padding:4px 8px;'
         + 'box-shadow:0 2px 8px rgba(0,0,0,0.6);';
       var wLbl = L.DomUtil.create('span', '', windyRow);
       wLbl.textContent = 'Windy layer';
@@ -3554,7 +3664,7 @@ _COMBINED_CTRL_TEMPLATE = Template("""
       var _wSel = L.DomUtil.create('select', '', windyRow);
       _wSel.title = 'Windy layer';
       _wSel.style.cssText = 'border:1px solid #475569;border-radius:5px;'
-        + 'background:#0f172a;color:#e2e8f0;font-size:12px;padding:2px 4px;';
+        + 'background:rgba(15,23,42,0.35);color:#e2e8f0;font-size:12px;padding:2px 4px;';
       [['rain','Rain'],['clouds','Clouds'],['wind','Wind'],['temp','Temp']].forEach(function(o) {
         var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; _wSel.appendChild(op);
       });
@@ -3627,6 +3737,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
 (function(){
   var _DB = {{ this.loc_list }};
   var _ALIAS = {{ this.alias_dict }};
+  var _RG = {{ this.region_json }};
 
   var SearchCtrl = L.Control.extend({
     options: { position: 'topleft' },
@@ -3639,10 +3750,18 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       // ── Container row ──────────────────────────────────────────────────────
       var row = L.DomUtil.create('div', 'astro-search-row', wrapper);
       row.style.cssText = (
-        'display:flex;align-items:center;gap:4px;'
-        + 'background:rgba(15,23,42,0.92);border:1px solid #334155;'
-        + 'border-radius:8px;padding:4px 7px;box-shadow:0 2px 8px rgba(0,0,0,0.6);'
+        'display:flex;align-items:center;gap:5px;'
+        + 'background:rgba(15,23,42,0.58);border:1px solid rgba(255,255,255,0.18);border-top:none;border-left:none;'
+        + '-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);'
+        + 'border-radius:0 0 14px 0;padding:4px 9px 4px 4px;box-shadow:0 4px 16px rgba(0,0,0,0.45), inset 0 -1px 0 rgba(255,255,255,0.10);'
       );
+
+      // ── Nút ☰ bật/tắt menu vùng miền (mặc định ẩn) ───────────────────────────
+      var tog = L.DomUtil.create('button', 'astro-menu-btn', row);
+      tog.type = 'button'; tog.title = 'Regions and locations';
+      tog.setAttribute('aria-label', 'Show or hide the regions and locations menu'); tog.setAttribute('aria-expanded', 'false');
+      tog.style.cssText = 'display:flex;align-items:center;justify-content:center;width:26px;height:24px;padding:0;margin:0 2px 0 0;border:0;border-radius:8px;cursor:pointer;flex-shrink:0;background:transparent;';
+      tog.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 
       // ── Search icon ────────────────────────────────────────────────────────
       var icon = L.DomUtil.create('span', '', row);
@@ -3651,7 +3770,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
 
       // ── Input ──────────────────────────────────────────────────────────────
       var inp = L.DomUtil.create('input', '', row);
-      inp.type = 'text';
+      inp.type = 'text'; inp.setAttribute('autocomplete','off'); inp.setAttribute('autocorrect','off'); inp.setAttribute('autocapitalize','off'); inp.spellcheck = false; inp.name = 'astro-loc-q-' + Math.random().toString(36).slice(2,7);
       inp.placeholder = 'Search location…';
       inp.style.cssText = (
         'background:transparent;border:none;outline:none;'
@@ -3673,11 +3792,132 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       // ── Dropdown ───────────────────────────────────────────────────────────
       var dropdown = L.DomUtil.create('div', 'astro-search-list', wrapper);
       dropdown.style.cssText = (
-        'position:absolute;top:36px;left:0;z-index:9999;'
-        + 'background:rgba(15,23,42,0.97);border:1px solid #334155;'
-        + 'border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,0.7);'
-        + 'max-height:400px;overflow-y:auto;min-width:260px;display:none;'
+        'position:absolute;top:40px;left:6px;z-index:9999;width:200px;max-width:calc(100vw - 24px);padding:5px 5px 1px;'
+        + 'font-family:Inter,system-ui,-apple-system,sans-serif;background:rgba(15,23,42,0.10);border:1px solid rgba(255,255,255,0.12);'
+        + 'border-radius:16px;-webkit-backdrop-filter:blur(5px) saturate(140%);backdrop-filter:blur(5px) saturate(140%);'
+        + 'box-shadow:0 10px 34px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.14);'
+        + 'max-height:400px;overflow-y:auto;overscroll-behavior:contain;display:none;'
       );
+
+
+      // ── Menu vùng miền → địa điểm (nút ☰ bật/tắt, mặc định ẩn) ───────────────────────
+      var panel = L.DomUtil.create('div', 'astro-menu-panel', wrapper);
+      panel.style.cssText = (
+        'display:none;margin:6px 0 0 6px;width:200px;max-width:calc(100vw - 24px);overflow-y:auto;overscroll-behavior:contain;'
+        + 'padding:5px 5px 1px;border-radius:14px;font-family:Inter,system-ui,-apple-system,sans-serif;'
+        + 'background:rgba(15,23,42,0.10);border:1px solid rgba(255,255,255,0.12);'
+        + '-webkit-backdrop-filter:blur(5px) saturate(140%);backdrop-filter:blur(5px) saturate(140%);'
+        + 'box-shadow:0 10px 34px rgba(0,0,0,0.50), inset 0 1px 0 rgba(255,255,255,0.18);'
+      );
+      var _panelOpen = false, _openReg = {}, _groups = null;
+      var _TINT = {
+        clear:  'linear-gradient(135deg,rgba(49,46,129,.20),rgba(30,64,175,.10))',
+        partly: 'linear-gradient(135deg,rgba(51,65,99,.18),rgba(71,85,105,.10))',
+        cloudy: 'linear-gradient(135deg,rgba(71,85,105,.16),rgba(100,116,139,.10))',
+        rain:   'linear-gradient(135deg,rgba(23,52,89,.22),rgba(37,99,135,.12))',
+        snow:   'linear-gradient(135deg,rgba(56,86,120,.20),rgba(125,160,190,.10))',
+        none:   'linear-gradient(135deg,rgba(30,41,59,.14),rgba(51,65,85,.08))'
+      };
+      function _sizePanel(){
+        var h = map.getSize().y - row.offsetHeight - 22;
+        panel.style.maxHeight = Math.max(140, h) + 'px';
+        dropdown.style.maxHeight = Math.max(140, h) + 'px';
+      }
+      function _ico(c){
+        var S = 'width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+        var CL = 'M17.5 19H7a4 4 0 01-.6-7.96A5.5 5.5 0 0117 9.5a4.75 4.75 0 01.5 9.5z';
+        var MO = 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z';
+        var moon = function(tf){ return '<path d="'+MO+'"'+(tf?' transform="'+tf+'"':'')+' stroke="#fde68a" fill="rgba(253,230,138,.28)"/>'; };
+        var cloud = function(tf, st){ return '<path d="'+CL+'"'+(tf?' transform="'+tf+'"':'')+' stroke="'+(st||'#e2e8f0')+'" fill="rgba(226,232,240,.20)"/>'; };
+        if (c === 'clear')  return '<svg '+S+'>'+moon('')+'</svg>';
+        if (c === 'partly') return '<svg '+S+'>'+moon('translate(1,0) scale(.6)')+cloud('translate(5,5) scale(.75)')+'</svg>';
+        if (c === 'cloudy') return '<svg '+S+'>'+cloud('')+'</svg>';
+        if (c === 'rain')   return '<svg '+S+'>'+cloud('translate(0,-2.5)','#cbd5e1')+'<path d="M8 19.5l-.8 2.4M12 19.5l-.8 2.4M16 19.5l-.8 2.4" stroke="#60a5fa"/></svg>';
+        if (c === 'snow')   return '<svg '+S+'>'+cloud('translate(0,-2.5)','#e0f2fe')+'<g fill="#bae6fd" stroke="none"><circle cx="8" cy="20.2" r="1"/><circle cx="12" cy="21.6" r="1"/><circle cx="16" cy="20.2" r="1"/></g></svg>';
+        return '<svg '+S+'><path d="M8 12h8" stroke="#94a3b8"/></svg>';
+      }
+      function _cleanName(n){
+        var a = n.replace(/^[0-9]+[.][ ]*/, '');
+        var s = a.split('').filter(function(c){ return c.charCodeAt(0) < 128; }).join('').replace(/[ ]*,[ ]*[^,]*$/, '').replace(/[ ]+/g, ' ').trim();
+        return s || a;
+      }
+      function _wxOf(it){
+        try { var w = window.parent.__astroWx; return w ? w[it.lat.toFixed(4) + ',' + it.lon.toFixed(4)] : null; } catch (e) { return null; }
+      }
+      function _selKey(){ try { return window.parent.__astroSel.k || ''; } catch (e) { return ''; } }
+      function _group(){
+        if (_groups) return _groups;
+        var g = {};
+        _RG.order.forEach(function(r){ g[r] = []; });
+        _DB.forEach(function(it){
+          var p = it.name.split(',').pop().trim(), r = _RG.map[p];
+          if (r && g[r]) g[r].push({it: it, name: _cleanName(it.name), pref: p});
+        });
+        _groups = g; return g;
+      }
+      function _mkRow(e){
+        var w = _wxOf(e.it), cond = w ? w[2] : 'none';
+        var sel = (e.it.lat.toFixed(4) + ',' + e.it.lon.toFixed(4)) === _selKey();
+        var b = document.createElement('button'); b.type = 'button';
+        b.style.cssText = (
+          'display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;margin:0 0 2px;padding:2px 7px;'
+          + 'text-align:left;cursor:pointer;border-radius:9px;color:#f8fafc;font:inherit;'
+          + 'background:' + (_TINT[cond] || _TINT.none) + ';border:1.5px solid ' + (sel ? '#fbbf24' : 'rgba(255,255,255,0.10)') + ';'
+          + '-webkit-backdrop-filter:blur(4px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);'
+        );
+        var l = document.createElement('span'); l.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0;';
+        var n = document.createElement('span'); n.textContent = e.name;
+        n.style.cssText = 'font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+        b.title = e.pref + (w ? ' · cloud ' + w[1] + '%' : '');
+        l.appendChild(n);
+        var r = document.createElement('span'); r.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;';
+        var ic = document.createElement('span'); ic.style.cssText = 'display:flex;'; ic.innerHTML = _ico(cond);
+        r.appendChild(ic);
+        if (w) { var t = document.createElement('span'); t.textContent = w[0] + '°'; t.style.cssText = 'font-size:12px;font-weight:300;min-width:22px;text-align:right;'; r.appendChild(t); }
+        b.appendChild(l); b.appendChild(r);
+        L.DomEvent.on(b, 'click', function(){ _selectItem(e.it); });
+        return b;
+      }
+      function _buildPanel(){
+        panel.innerHTML = '';
+        var g = _group();
+        _RG.order.forEach(function(rk){
+          var list = g[rk]; if (!list || !list.length) return;
+          var open = !!_openReg[rk];
+          var h = document.createElement('button'); h.type = 'button';
+          h.setAttribute('aria-expanded', open ? 'true' : 'false');
+          h.style.cssText = ('display:flex;align-items:center;gap:8px;width:100%;margin:0 0 2px;padding:3px 8px;text-align:left;cursor:pointer;'
+            + 'border-radius:11px;color:#f8fafc;font:inherit;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);'
+            + 'box-shadow:inset 0 1px 0 rgba(255,255,255,0.14);');
+          h.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">'
+            + (open ? '<path d="M6 9l6 6 6-6"/>' : '<path d="M9 6l6 6-6 6"/>') + '</svg>';
+          var nm = document.createElement('span'); nm.textContent = _RG.labels[rk] || rk; nm.style.cssText = 'flex:1;font-size:11.5px;font-weight:700;';
+          var ct = document.createElement('span'); ct.textContent = list.length;
+          ct.style.cssText = 'font-size:9.5px;font-weight:700;color:#fcd34d;background:rgba(251,191,36,0.16);border-radius:999px;padding:0 6px;';
+          h.appendChild(nm); h.appendChild(ct);
+          L.DomEvent.on(h, 'click', function(ev){ L.DomEvent.stop(ev); _openReg[rk] = !_openReg[rk]; var st0 = panel.scrollTop; setTimeout(function(){ _buildPanel(); panel.scrollTop = st0; }, 0); });
+          panel.appendChild(h);
+          if (open) {
+            var box = document.createElement('div'); box.style.cssText = 'padding-left:3px;';
+            list.forEach(function(e){ box.appendChild(_mkRow(e)); });
+            panel.appendChild(box);
+          }
+        });
+      }
+      function _setPanel(on){
+        _panelOpen = on;
+        panel.style.display = on ? 'block' : 'none';
+        tog.setAttribute('aria-expanded', on ? 'true' : 'false');
+        tog.style.background = on ? 'rgba(251,191,36,0.22)' : 'transparent';
+        if (on) { dropdown.style.display = 'none'; _sizePanel(); _buildPanel(); }
+        try { window.parent.document.body.classList.toggle('astro-menu-open', on); } catch (e) {}
+      }
+      function _closePanel(){ if (_panelOpen) _setPanel(false); }
+      L.DomEvent.on(tog, 'click', function(){ _setPanel(!_panelOpen); });
+      L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel);
+      map.on('resize', function(){ if (_panelOpen) _sizePanel(); });
+      document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') _closePanel(); });
+      try { window.parent.addEventListener('astro-wx', function(){ if (_panelOpen) { var s0 = panel.scrollTop; _buildPanel(); panel.scrollTop = s0; } }); } catch (e) {}
 
       var _activeIdx = -1;
       var _items = [];
@@ -3690,6 +3930,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       }
 
       function _selectItem(item) {
+        _closePanel();
         inp.value = item.name;
         dropdown.style.display = 'none';
         clr.style.display = 'inline';
@@ -3728,23 +3969,13 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         }
         // Header label
         var hdr = L.DomUtil.create('div', '', dropdown);
-        hdr.style.cssText = 'padding:5px 14px 3px;font-size:10px;color:#475569;'
-          + 'font-weight:700;letter-spacing:0.05em;text-transform:uppercase;'
-          + 'border-bottom:1px solid rgba(51,65,85,0.5);';
+        hdr.style.cssText = 'padding:2px 6px 4px;font-size:9.5px;color:#cbd5e1;opacity:.7;'
+          + 'font-weight:700;letter-spacing:0.05em;text-transform:uppercase;';
         hdr.textContent = isTopList ? 'All locations (' + _DB.length + ')' : 'Results';
         results.slice(0, isTopList ? _DB.length : 30).forEach(function(item, i) {
-          var el = L.DomUtil.create('div', '', dropdown);
-          el.style.cssText = (
-            'padding:7px 14px;cursor:pointer;font-size:12px;'
-            + 'color:#cbd5e1;border-bottom:1px solid rgba(51,65,85,0.4);'
-            + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
-          );
-          el.title = item.name;
-          // Strip number prefix for display
-          var cleanName = item.name.replace(/^\d+\.\s*/, '');
-          el.textContent = cleanName;
+          var el = _mkRow({it: item, name: _cleanName(item.name), pref: ''});
+          dropdown.appendChild(el);
           _items.push(el);
-          L.DomEvent.on(el, 'click', function(){ _selectItem(item); });
           L.DomEvent.on(el, 'mouseover', function(){ _highlight(i); });
         });
         dropdown.style.display = 'block';
@@ -3793,11 +4024,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
 
       // ── Input events ───────────────────────────────────────────────────────
       // Show all locations on focus (when input is empty)
-      L.DomEvent.on(inp, 'focus', function(){
-        if (inp.value.trim() === '') {
-          _buildDropdown(_DB, true);
-        }
-      });
+      // (menu vùng miền mở bằng nút ☰; focus ô Search không còn xổ cả danh sách)
 
       L.DomEvent.on(inp, 'blur', function(){
         // Slight delay so click on dropdown item fires first
@@ -3810,6 +4037,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
 
       L.DomEvent.on(inp, 'input', function(){
         var qRaw = inp.value.trim();
+        if (qRaw) { _closePanel(); _sizePanel(); }
         var q = qRaw.toLowerCase().replace(/\u00A0/g, ' ').replace(/\s+/g, ' ');
         clr.style.display = q ? 'inline' : 'none';
         if (!q) { dropdown.style.display = 'none'; return; }
@@ -4136,26 +4364,33 @@ _SEARCH_CTRL_TEMPLATE = Template("""
       });
 
       // Close dropdown when clicking outside
-      map.on('click', function(){ dropdown.style.display = 'none'; });
+      map.on('click', function(){ dropdown.style.display = 'none'; _closePanel(); });
 
       return wrapper;
     }
   });
   new SearchCtrl().addTo({{ this._parent.get_name() }});
+  L.control.zoom({ position: 'topright' }).addTo({{ this._parent.get_name() }});
 })();
 {% endmacro %}
 """)
 
 class _SearchControl(MacroElement):
-    def __init__(self, loc_list="[]", alias_dict="{}", has_results=False):
+    def __init__(self, loc_list="[]", alias_dict="{}", has_results=False, region_json="{}"):
         super().__init__()
         self._name = '_SearchControl'
+        self.region_json = region_json
         self.has_results = bool(has_results)
         self._template = _SEARCH_CTRL_TEMPLATE
         self.loc_list = loc_list
         self.alias_dict = alias_dict
 
-_SearchControl(loc_list=_loc_js_list, alias_dict=_kanji_alias_js,
+_region_json = _json.dumps({
+    "map": {_p: _rk for _rk, _ps in _REGIONS.items() for _p in _ps},
+    "order": list(_REGION_ORDER),
+    "labels": {_rk: _REGION_LABELS.get(_rk, _rk) for _rk in _REGION_ORDER},
+}, ensure_ascii=False)
+_SearchControl(loc_list=_loc_js_list, alias_dict=_kanji_alias_js, region_json=_region_json,
                has_results=bool(st.session_state._scan_result is not None or st.session_state.get("_ai_rings"))).add_to(m)
 
 # ── CSS cho tooltip (hover) ────────────────────────────────────────────────────
@@ -4195,6 +4430,15 @@ m.get_root().html.add_child(folium.Element("""
 }
 .leaflet-tooltip::before { display: none !important; }
 .leaflet-control-attribution { display: none !important; }
+/* ô Search + menu: sát mép trên-trái của map; nút +/− sát mép trên-phải */
+.leaflet-top.leaflet-left .leaflet-control { margin: 0 !important; }
+.leaflet-top.leaflet-right .leaflet-control { margin: 6px 6px 0 0 !important; }
+.astro-menu-panel, .astro-search-list { scrollbar-width: none; -ms-overflow-style: none; }
+.astro-menu-panel::-webkit-scrollbar, .astro-search-list::-webkit-scrollbar { display: none; }
+.leaflet-control-zoom { border: 1px solid rgba(255,255,255,0.18) !important; border-radius: 12px !important; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.4) !important; }
+.leaflet-control-zoom a { background: rgba(15,23,42,0.58) !important; color: #f1f5f9 !important; border-bottom: 1px solid rgba(255,255,255,0.14) !important;
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.leaflet-control-zoom a:hover { background: rgba(251,191,36,0.30) !important; }
 /* map bên trong luôn lấp đầy khung iframe (desktop 600px, phone 520px) */
 html, body { height: 100% !important; }
 #map_div, #map_div2 { height: 100vh !important; }
@@ -4203,9 +4447,9 @@ html, body { height: 100% !important; }
     /* popup ảnh + info: thu còn ~55% (cả chữ) */
     .leaflet-tooltip { padding: 3px !important; }
     .leaflet-tooltip > div { zoom: 0.55; }
+    .astro-menu-panel, .astro-search-list { zoom: 0.85; }
     /* sát mép trái / trên */
-    .leaflet-left .leaflet-control { margin-left: 2px !important; }
-    .leaflet-top .leaflet-control { margin-top: 2px !important; }
+    .leaflet-top.leaflet-right .leaflet-control { margin: 3px 3px 0 0 !important; }
     /* nút + − nhỏ, mờ */
     .leaflet-control-zoom { opacity: 0.3; }
     .leaflet-control-zoom a { width: 22px !important; height: 22px !important; line-height: 22px !important; font-size: 14px !important; }
@@ -5327,6 +5571,12 @@ _lpm_url = (f"https://lightpollutionmap.app/"
 hourly_data, _, _loc_utc_offset, _ep_label, _last_error = fetch_weather_7days(
     st.session_state.lat, st.session_state.lon, st.session_state.weather_source
 )
+try:
+    _sm_sel = _wx_tonight_summary(hourly_data, _loc_utc_offset)
+    if _sm_sel:
+        _wx_sum_store()[f"{float(st.session_state.lat):.4f},{float(st.session_state.lon):.4f}"] = _sm_sel
+except Exception:
+    pass
 
 # UTC offset của location hiện tại (tính bằng giây) — dùng cho moon altitude
 loc_utc_offset_h = _loc_utc_offset / 3600.0  # đổi sang giờ, ví dụ ICT=+7
@@ -5617,7 +5867,8 @@ with col_right:
     _sky_temp_card(round(float(st.session_state.lat), 3), round(float(st.session_state.lon), 3), _sq_left)
 
     # Moon Phase + Coordinate — 1 block, trái/phải
-    st.markdown(f"""
+    with (st.container(key="moon_wrap") if _moon_dlg else _ctxlib.nullcontext()):
+      st.markdown(f"""
     <div class="metric-card">
         <div style="display:flex;gap:10px;">
             <div style="flex:1;">
@@ -5636,6 +5887,10 @@ with col_right:
             </div>
         </div>
     </div>""", unsafe_allow_html=True)
+      if _moon_dlg and st.button("Open moon calendar", key="moon_cal_btn"):
+          st.session_state._moon_mo = 0
+          st.session_state._moon_base = (target_date.year, target_date.month)
+          _moon_calendar_dialog()
 
     # Transparency + Seeing + Dew Risk — 1 block, 3 cột (thay vị trí Position & Coordinate cũ)
     if _sky_q:
@@ -6639,3 +6894,11 @@ st.markdown('<div class="footer-copyright">© Copyright: fcbzune</div>', unsafe_
 # ── TODAY HIGHLIGHT: tính sau cùng để trang hiện ra trước ─────────────────────
 if "_th_render" in globals():
     _th_render()
+
+# ── Thời tiết đêm nay của mọi địa điểm → menu vùng miền trên map (qua cầu nối parent.__astroWx) ──
+try:
+    _wx_payload = _json_sel.dumps(dict(list(_wx_sum_store().items())), separators=(",", ":"))
+except Exception:
+    _wx_payload = "{}"
+_mkw_comp.html("<script>(function(){try{var P=window.parent;P.__astroWx=" + _wx_payload
+               + ";P.dispatchEvent(new P.CustomEvent('astro-wx'));}catch(e){}})();</script>", height=0)
