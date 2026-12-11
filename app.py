@@ -268,6 +268,10 @@ div[data-testid="stDialog"] [data-testid="stColumn"] { min-width: 0 !important; 
 @media (min-width:768px) and (pointer:fine) { .ai-sum { transform: translateY(-100%) scale(0.85); max-width: calc((100% - 12px) * 1.17); } }
 [class*="st-key-sel_source_"] { margin-top: -14px !important; width: 82% !important; }
 [class*="st-key-sel_source_"] [data-baseweb="select"] > div { background: rgba(255,255,255,.07) !important; color: #e2e8f0 !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 10px !important; min-height: 30px !important; font-size: 11.5px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+[class*="st-key-sel_source_"] [data-testid="stSelectbox"], [class*="st-key-sel_source_"] .react-aria-ComboBox { min-height: 0 !important; }
+[class*="st-key-sel_source_"] .react-aria-ComboBox > div { height: 26px !important; min-height: 0 !important; background: rgba(255,255,255,.07) !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 10px !important; }
+[class*="st-key-sel_source_"] .react-aria-ComboBox input { height: 24px !important; min-height: 0 !important; font-size: 11px !important; color: #e2e8f0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+[class*="st-key-sel_source_"] .react-aria-ComboBox button { height: 24px !important; min-height: 0 !important; }
 .st-key-moon_wrap { position: relative; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) { position: absolute !important; top: 4px; left: 4px; width: 128px !important; height: 28px; margin: 0 !important; z-index: 3; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) [data-testid="stButton"] { height: 100%; }
