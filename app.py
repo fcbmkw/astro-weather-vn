@@ -4506,6 +4506,78 @@ _SEARCH_CTRL_TEMPLATE = Template("""
   });
   new SearchCtrl().addTo({{ this._parent.get_name() }});
   L.control.zoom({ position: 'topright' }).addTo({{ this._parent.get_name() }});
+  // ── ☄️ Thông báo sự kiện thiên văn (mưa sao băng…) — góc trái dưới Map, chỉ hiện 1 lần mỗi lần mở trang ──
+  (function(map){
+    try {
+      var _PE = window.parent;
+      if (_PE.__astroEvtShown) return;
+      _PE.__astroEvtShown = true;
+      var _TZ = 7;
+      var _SH = [
+        ['Quadrantids', 1, 3, 80, 230.1, 48.9, 'Boötes'], ['Lyrids', 4, 22, 18, 271.4, 33.6, 'Lyra'],
+        ['Eta Aquariids', 5, 5, 50, 338.0, -1.0, 'Aquarius'], ['Delta Aquariids', 7, 30, 25, 339.0, -16.4, 'Aquarius'],
+        ['Perseids', 8, 12, 100, 48.0, 58.0, 'Perseus'], ['Draconids', 10, 8, 10, 262.0, 54.0, 'Draco'],
+        ['Orionids', 10, 21, 20, 95.0, 15.8, 'Orion'], ['Taurids', 11, 5, 5, 52.0, 14.0, 'Taurus'],
+        ['Leonids', 11, 17, 15, 152.0, 22.0, 'Leo'], ['Geminids', 12, 14, 150, 112.0, 32.5, 'Gemini'],
+        ['Ursids', 12, 22, 10, 217.0, 75.8, 'Ursa Minor']
+      ];
+      var _now = new Date(), _best = null;
+      _SH.forEach(function(s){
+        [_now.getFullYear() - 1, _now.getFullYear(), _now.getFullYear() + 1].forEach(function(y){
+          var pk = Date.UTC(y, s[1] - 1, s[2], 12 - _TZ, 0, 0);
+          var d = (pk - _now.getTime()) / 86400000;
+          if (d >= -3 && d <= 10 && (!_best || Math.abs(d) < Math.abs(_best.d))) _best = {s: s, d: d, pk: pk};
+        });
+      });
+      if (!_best) return;
+      var _c = map.getCenter(), _lat = _c.lat, _lon = _c.lng, _R = Math.PI / 180;
+      function _alt(ra, dec, t){
+        var d = (t / 86400000 + 2440587.5) - 2451545.0, gst = (280.46061837 + 360.98564736629 * d) % 360, ha = (gst + _lon - ra) * _R;
+        var sa = Math.sin(dec * _R) * Math.sin(_lat * _R) + Math.cos(dec * _R) * Math.cos(_lat * _R) * Math.cos(ha);
+        var al = Math.asin(sa) / _R;
+        var az = Math.atan2(-Math.sin(ha) * Math.cos(dec * _R), Math.sin(dec * _R) * Math.cos(_lat * _R) - Math.cos(dec * _R) * Math.sin(_lat * _R) * Math.cos(ha)) / _R;
+        return [al, (az + 360) % 360];
+      }
+      function _dir(a){ return ['N','NE','E','SE','S','SW','W','NW'][Math.round(a / 45) % 8]; }
+      var _pd = new Date(_best.pk), _bt = null, _rise = null, _prev = null;
+      var _base = Date.UTC(_pd.getUTCFullYear(), _pd.getUTCMonth(), _pd.getUTCDate(), 0 - _TZ, 0, 0);
+      for (var h = 18; h <= 29.01; h += 0.5) {
+        var t = _base + h * 3600000, a = _alt(_best.s[4], _best.s[5], t);
+        if (_rise === null && a[0] >= 0 && (_prev === null || _prev < 0)) _rise = [h, a[1]];
+        if (!_bt || a[0] > _bt[1]) _bt = [h, a[0], a[1]];
+        _prev = a[0];
+      }
+      var _hh = function(h){ h = h % 24; var H = Math.floor(h), M = Math.round((h - H) * 60); if (M === 60) { H++; M = 0; } return (H < 10 ? '0' : '') + H + ':' + (M < 10 ? '0' : '') + M; };
+      var _ph = (((_base / 86400000 + 2440587.5) - 2451550.1) / 29.530588853) % 1; if (_ph < 0) _ph += 1;
+      var _ill = Math.round((1 - Math.cos(2 * Math.PI * _ph)) / 2 * 100);
+      var _mq = _ill < 25 ? ['dark sky ✓', '#6ee7b7'] : (_ill < 55 ? ['some moonlight', '#fcd34d'] : ['bright moon ✗', '#fca5a5']);
+      var _dd = Math.round(_best.d), _dl = _dd === 0 ? 'peaks today' : (_dd > 0 ? 'peaks in ' + _dd + ' day' + (_dd > 1 ? 's' : '') : 'peaked ' + (-_dd) + ' day' + (_dd < -1 ? 's' : '') + ' ago');
+      var _wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(_best.pk + _TZ * 3600000).getUTCDay()];
+      var EV = L.Control.extend({
+        options: {position: 'bottomleft'},
+        onAdd: function(){
+          var d = L.DomUtil.create('div', '');
+          d.style.cssText = 'margin:0 0 26px 6px;width:236px;padding:8px 26px 8px 10px;border-radius:14px;color:#f1f5f9;'
+            + 'font:11px/1.35 Inter,system-ui,-apple-system,sans-serif;background:rgba(15,23,42,0.14);border:1px solid rgba(255,255,255,0.16);'
+            + '-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:0 6px 22px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.14);'
+            + 'transition:opacity .6s;';
+          d.innerHTML = '<div style="font-weight:700;font-size:12px;color:#fcd34d">☄️ ' + _best.s[0] + ' meteor shower</div>'
+            + '<div>' + _dl + ' · ' + _wd + ' ' + _best.s[1] + '/' + _best.s[2] + ' · up to ~' + _best.s[3] + '/h</div>'
+            + '<div>Moon ' + _ill + '% · <span style="color:' + _mq[1] + '">' + _mq[0] + '</span></div>'
+            + '<div style="color:#cbd5e1">Radiant in ' + _best.s[6] + (_rise ? ': rises ~' + _hh(_rise[0]) + ' (' + _dir(_rise[1]) + ')' : '')
+            + (_bt && _bt[1] > 0 ? ', highest ~' + _hh(_bt[0]) + ' (' + Math.round(_bt[1]) + '° ' + _dir(_bt[2]) + ')' : ', not visible tonight') + '</div>';
+          var x = document.createElement('span'); x.textContent = '✕';
+          x.style.cssText = 'position:absolute;top:5px;right:9px;cursor:pointer;color:#cbd5e1;font-size:11px;';
+          d.appendChild(x);
+          L.DomEvent.on(x, 'click', function(e){ L.DomEvent.stop(e); d.style.display = 'none'; });
+          L.DomEvent.disableClickPropagation(d);
+          setTimeout(function(){ d.style.opacity = '0'; setTimeout(function(){ d.style.display = 'none'; }, 700); }, 30000);
+          return d;
+        }
+      });
+      map.addControl(new EV());
+    } catch (e) {}
+  })({{ this._parent.get_name() }});
 })();
 {% endmacro %}
 """)
@@ -6735,7 +6807,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)tick
         '#sc{scrollbar-width:thin;scrollbar-color:#475569 #0f172a;}'
         '#sc::-webkit-scrollbar{height:8px;}#sc::-webkit-scrollbar-thumb{background:#475569;border-radius:4px;}'
         '</style></head><body>' + _csc_html + '<script>' + _csc_js + '</script></body></html>')
-    _csc_components.html(_csc_doc, height=272)
+    _csc_components.html(_csc_doc, height=198)
 else:
     st.caption("Clear Sky Forecast: weather data unavailable.")
 
