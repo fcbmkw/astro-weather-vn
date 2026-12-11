@@ -266,6 +266,8 @@ div[data-testid="stDialog"] [data-testid="stHorizontalBlock"] { margin-top: 14px
 div[data-testid="stDialog"] [data-testid="stColumn"] { min-width: 0 !important; }
 .ai-sum { transform: translateY(-100%) scale(0.6667); max-width: calc((100% - 12px) * 1.5); }
 @media (min-width:768px) and (pointer:fine) { .ai-sum { transform: translateY(-100%) scale(0.85); max-width: calc((100% - 12px) * 1.17); } }
+[class*="st-key-sel_source_"] { margin-top: -14px !important; width: 82% !important; }
+[class*="st-key-sel_source_"] [data-baseweb="select"] > div { background: rgba(255,255,255,.07) !important; color: #e2e8f0 !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 10px !important; min-height: 30px !important; font-size: 11.5px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
 .st-key-moon_wrap { position: relative; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) { position: absolute !important; top: 4px; left: 4px; width: 128px !important; height: 28px; margin: 0 !important; z-index: 3; }
 .st-key-moon_wrap [data-testid="stElementContainer"]:has(button) [data-testid="stButton"] { height: 100%; }
@@ -331,8 +333,6 @@ if UI_AURORA:
 .wx-card .wx-table th, .wx-card .wx-table td { border-bottom: 1px solid rgba(209,250,229,.12) !important; }
 .wx-card .wx-table td { color: #ecfdf5 !important; font-weight: 500; }
 .wx-card .wx-table td.wx-th { color: #ecfdf5 !important; }
-.st-key-nav1 button { background: rgba(255,255,255,.06) !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 12px !important; box-shadow: none !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif; }
-.st-key-nav1 button::before, .st-key-nav1 button::after { display: none !important; }
 /* Tiêu đề section */
 .stMarkdown h3 { letter-spacing: .02em; text-shadow: 0 0 22px rgba(56,189,248,.25); }
 hr { border-color: rgba(148,163,184,.18) !important; }
@@ -6192,8 +6192,9 @@ with col_left:
         )
     _dyn_parts.append(
         f".st-key-nav1 .st-key-dbtn_{_sel_i} button{{"
-        "background:rgba(52,211,153,.30) !important;border:1px solid rgba(167,243,208,.65) !important;"
-        "box-shadow:0 4px 14px rgba(16,185,129,.28),inset 0 1px 0 rgba(255,255,255,.35) !important;}}"
+        "background:linear-gradient(180deg,rgba(110,231,183,.62),rgba(16,185,129,.48) 55%,rgba(5,150,105,.55)) !important;border:1px solid rgba(167,243,208,.85) !important;border-bottom-color:#065f46 !important;"
+        "box-shadow:0 3px 0 #065f46,0 7px 16px rgba(16,185,129,.45),0 0 18px rgba(52,211,153,.35),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 5px rgba(6,95,70,.40) !important;}}"
+        f".st-key-nav1 .st-key-dbtn_{_sel_i} button::before{{opacity:1 !important;}}"
         f".st-key-nav1 .st-key-dbtn_{_sel_i} button p{{color:#ffffff !important;text-shadow:0 1px 6px rgba(0,0,0,.45) !important;}}"
     )
     _dyn_btn_css = "<style>" + "".join(_dyn_parts) + "</style>"
