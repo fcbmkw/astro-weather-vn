@@ -132,6 +132,111 @@ LOCATION_DATABASE = {
     "100. Ca Mau Cape Mũi Cà Mau, Ca Mau": [8.6083, 104.7167],
 }
 
+# Quận/huyện/thành phố của từng địa điểm — KHÔNG hiện ra giao diện, chỉ dùng khi user search (vd "miura")
+LOCATION_AREA = {
+    '1. Long Coc Tea Hill Đồi chè Long Cốc, Phu Tho': 'Tan Son',
+    '2. Bac Son Valley Thung lũng Bắc Sơn, Lang Son': 'Bac Son',
+    '3. Mu Cang Chai Mù Cang Chải, Yen Bai': 'Mu Cang Chai',
+    '4. Khau Pha Pass Đèo Khau Phạ, Yen Bai': 'Mu Cang Chai',
+    '5. Lung Cu Flag Tower Cột cờ Lũng Cú, Ha Giang': 'Dong Van',
+    '6. Ma Pi Leng Pass Đèo Mã Pí Lèng, Ha Giang': 'Meo Vac',
+    '7. Y Ty Y Tý, Lao Cai': 'Bat Xat',
+    '8. Ta Xua Peak Đỉnh Tà Xùa, Son La': 'Bac Yen',
+    '9. Thang Hen Lake Hồ Thăng Hen, Cao Bang': 'Tra Linh',
+    '10. Quan Lan Island Đảo Quan Lạn, Quang Ninh': 'Van Don',
+    '11. O Quy Ho Pass Đèo Ô Quy Hồ, Lao Cai': 'Sa Pa',
+    '12. Fansipan Peak Đỉnh Fansipan, Lao Cai': 'Sa Pa',
+    '13. Muong Hoa Valley Thung lũng Mường Hoa, Lao Cai': 'Sa Pa',
+    '14. Hoang Su Phi Hoàng Su Phì, Ha Giang': 'Hoang Su Phi',
+    '15. Dong Van Karst Plateau Cao nguyên đá Đồng Văn, Ha Giang': 'Dong Van',
+    '16. Du Gia Village Làng Du Già, Ha Giang': 'Yen Minh',
+    '17. Nho Que River Dòng sông Nho Quế, Ha Giang': 'Meo Vac',
+    '18. Ban Gioc Waterfall Thác Bản Giốc, Cao Bang': 'Trung Khanh',
+    '19. Nui Mat thần Núi Mắt Thần, Cao Bang': 'Quang Hoa',
+    '20. Pac Bo Relic Suối Lê Nin - Pắc Bó, Cao Bang': 'Ha Quang',
+    '21. Ba Be Lake Hồ Ba Bể, Bac Kan': 'Ba Be',
+    '22. Mau Son Peak Đỉnh Mẫu Sơn, Lang Son': 'Loc Binh',
+    '23. Co To Island Đảo Cô Tô, Quang Ninh': 'Co To',
+    '24. Binh Lieu Ridge Bống Cỏ Bình Liêu, Quang Ninh': 'Binh Lieu',
+    '25. Yen Tu Mountain Núi Yên Tử, Quang Ninh': 'Uong Bi',
+    '26. Thung Nai Thung Nai, Hoa Binh': 'Cao Phong',
+    '27. Mai Chau Valley Thung lũng Mai Châu, Hoa Binh': 'Mai Chau',
+    '28. Pu Luong Nature Reserve Khu bảo tồn Pù Luông, Thanh Hoa': 'Ba Thuoc',
+    '29. Pha Luong Peak Đỉnh Pha Luông, Son La': 'Moc Chau',
+    '30. Moc Chau Tea Hill Đồi chè Mộc Châu, Son La': 'Moc Chau',
+    '31. Tam Dao Mountain Peak Đỉnh Tam Đảo, Vinh Phuc': 'Tam Dao',
+    '32. Ba Vi Peak Đỉnh Ba Vì, Hanoi': 'Ba Vi',
+    '33. Dong Cao Plateau Cao nguyên Đồng Cao, Bac Giang': 'Son Dong',
+    '34. Cuc Phuong National Park Vườn quốc gia Cúc Phương, Ninh Binh': 'Nho Quan',
+    '35. Van Long Wetland Khu bảo tồn Vân Long, Ninh Binh': 'Gia Vien',
+    '36. Hang Mua Peak Đỉnh Hang Múa, Ninh Binh': 'Hoa Lu',
+    '37. Xuan Thuy National Park Vườn quốc gia Xuân Thủy, Nam Dinh': 'Giao Thuy',
+    '38. Sam Son Coast Bờ biển Sầm Sơn, Thanh Hoa': 'Sam Son',
+    '39. Ben En National Park Vườn quốc gia Bến En, Thanh Hoa': 'Nhu Thanh',
+    '40. Pu Mat National Park Vườn quốc gia Pù Mát, Nghe An': 'Con Cuong',
+    '41. Cua Lo Beach Biển Cửa Lò, Nghe An': 'Cua Lo',
+    '42. Phong Nha - Ke Bang Vườn quốc gia Phong Nha - Kẻ Bàng, Quang Binh': 'Bo Trach',
+    '43. Da Nhay Beach Biển Đá Nhảy, Quang Binh': 'Bo Trach',
+    '44. Son Doong Cave Entrance Cửa hang Sơn Đoòng, Quang Binh': 'Bo Trach',
+    '45. Nhat Le Beach Biển Nhật Lệ, Quang Binh': 'Dong Hoi',
+    '46. Cua Tung Beach Biển Cửa Tùng, Quang Tri': 'Vinh Linh',
+    '47. Con Co Island Đảo Cồn Cỏ, Quang Tri': 'Con Co',
+    '48. Hai Van Pass Đèo Hải Vân, Thua Thien Hue': 'Phu Loc',
+    '49. Lap An Lagoon Đầm Lập An, Thua Thien Hue': 'Phu Loc',
+    '50. Bach Ma National Park Vườn quốc gia Bạch Mã, Thua Thien Hue': 'Phu Loc',
+    '51. Son Tra Peninsula Bán đảo Sơn Trà, Da Nang': 'Son Tra',
+    '52. An Bang Beach Biển An Bàng, Quang Nam': 'Hoi An',
+    '53. Cu Lao Cham Island Cù Lao Chàm, Quang Nam': 'Hoi An',
+    '54. My Son Sanctuary Thánh địa Mỹ Sơn, Quang Nam': 'Duy Xuyen',
+    '55. Ly Son Island Đảo Lý Sơn, Quang Ngai': 'Ly Son',
+    '56. Sa Huynh Beach Biển Sa Huỳnh, Quang Ngai': 'Duc Pho',
+    '57. Mang Den Măng Đen, Kon Tum': 'Kon Plong',
+    '58. Chu Dang Ya Volcano Núi lửa Chư Đăng Ya, Gia Lai': 'Chu Pah',
+    "59. Bien Ho Lake Hồ T'Nưng (Biển Hồ), Gia Lai": 'Pleiku',
+    '60. Phu Yen Cape Dien Mũi Điện (Đại Lãnh), Phu Yen': 'Dong Hoa',
+    '61. Ghenh Da Dia Ghềnh Đá Đĩa, Phu Yen': 'Tuy An',
+    '62. Xuan Dai Bay Vịnh Xuân Đài, Phu Yen': 'Song Cau',
+    '63. Eo Gio Quy Nhon Eo Gió Quy Nhơn, Binh Dinh': 'Quy Nhon',
+    '64. Ky Co Beach Biển Kỳ Cò, Binh Dinh': 'Quy Nhon',
+    '65. Cu Lao Xanh Island Cù Lao Xanh, Binh Dinh': 'Quy Nhon',
+    '66. Lak Lake Hồ Lắk, Dak Lak': 'Lak',
+    '67. Dray Nur Waterfall Thác Dray Nur, Dak Lak': 'Krong Ana',
+    '68. Ta Dung Lake Hồ Tà Đùng, Dak Nong': 'Dak Glong',
+    '69. Langbiang Mountain Đỉnh Langbiang, Lam Dong': 'Lac Duong',
+    '70. Tuyen Lam Lake Hồ Tuyền Lâm, Lam Dong': 'Da Lat',
+    '71. Cau Dat Tea Hill Đồi chè Cầu Đất, Lam Dong': 'Da Lat',
+    '72. Linh Quy Phuoc Dien Chùa Linh Quy Pháp Ấn, Lam Dong': 'Di Linh',
+    '73. Cam Ranh Bay Vịnh Cam Ranh, Khanh Hoa': 'Cam Ranh',
+    '74. Van Phong Bay Vịnh Vân Phong, Khanh Hoa': 'Van Ninh',
+    '75. Diep Son Island Đảo Điệp Sơn, Khanh Hoa': 'Van Ninh',
+    '76. Binh Ba Island Đảo Bình Ba, Khanh Hoa': 'Cam Ranh',
+    '77. Vinh Hy Bay Vịnh Vĩnh Hy, Ninh Thuan': 'Ninh Hai',
+    '78. Nui Chua National Park Vườn quốc gia Núi Chúa, Ninh Thuan': 'Ninh Hai',
+    '79. Mui Dinh Cape Mũi Dinh, Ninh Thuan': 'Thuan Nam',
+    '80. Phu Quy Island Đảo Phú Quý, Binh Thuan': 'Phu Quy',
+    '81. Mui Ne Sand Dunes Đồi Cát Mũi Né, Binh Thuan': 'Phan Thiet',
+    '82. Ke Ga Cape Mũi Kê Gà, Binh Thuan': 'Ham Thuan Nam',
+    '83. Cu Lao Cau Island Cù Lao Câu, Binh Thuan': 'Tuy Phong',
+    '84. Tri An Lake Hồ Trị An, Dong Nai': 'Vinh Cuu',
+    '85. Nam Cat Tien Park Vườn quốc gia Nam Cát Tiên, Dong Nai': 'Tan Phu',
+    '86. Ba Den Mountain Núi Bà Đen, Tay Ninh': 'Tay Ninh city',
+    '87. Dau Tieng Lake Hồ Dầu Tiếng, Tay Ninh': 'Dau Tieng',
+    '88. Vung Tau Lighthouse Hải đăng Vũng Tàu, Ba Ria - Vung Tau': 'Vung Tau city',
+    '89. Ho Tram Beach Biển Hồ Tràm, Ba Ria - Vung Tau': 'Xuyen Moc',
+    '90. Con Dao Island Đảo Côn Đảo, Ba Ria - Vung Tau': 'Con Dao',
+    '91. Can Gio Mangrove Rừng sác Cần Giờ, Ho Chi Minh City': 'Can Gio',
+    '92. Tan Lap Floating Village Làng nổi Tân Lập, Long An': 'Moc Hoa',
+    '93. Tram Chim National Park Vườn quốc gia Tràm Chim, Dong Thap': 'Tam Nong',
+    '94. Ba Hon Dam Island Bà Hòn Dầm, Kien Giang': 'Kien Luong',
+    '95. Nam Du Island Quần đảo Nam Du, Kien Giang': 'Kien Hai',
+    '96. Phu Quoc Island (Ganh Dau) Gành Dầu Phú Quốc, Kien Giang': 'Phu Quoc',
+    '97. Phu Quoc Island (Rach Vem) Rạch Vẹm Phú Quốc, Kien Giang': 'Phu Quoc',
+    '98. Hon Son Island Đảo Hòn Sơn, Kien Giang': 'Kien Hai',
+    '99. U Minh Ha Park Vườn quốc gia U Minh Hạ, Ca Mau': 'U Minh',
+    '100. Ca Mau Cape Mũi Cà Mau, Ca Mau': 'Nam Can',
+}
+
+
 st.set_page_config(page_title="Astro Map Pro", page_icon="🌌", layout="wide", initial_sidebar_state="collapsed")
 
 st.markdown("""
@@ -3829,7 +3934,7 @@ def _vi_disp(name):
     return vi or en or head
 
 _loc_js_list = _json.dumps([
-    {"name": name, "lat": coords[0], "lon": coords[1], "disp": _vi_disp(name)}
+    {"name": name, "lat": coords[0], "lon": coords[1], "area": LOCATION_AREA.get(name, ""), "disp": _vi_disp(name)}
     for name, coords in LOCATION_DATABASE.items()
 ])
 _kanji_alias_js = _json.dumps(_KANJI_ALIAS, ensure_ascii=False)
@@ -4370,7 +4475,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         }
 
         var results = _DB.filter(function(item){
-          var nl = item.name.toLowerCase();
+          var nl = item.name.toLowerCase() + ' ' + (item.area || '').toLowerCase();
           if (nl.indexOf(q) !== -1) return true;
           for (var i = 0; i < translations.length; i++) {
             if (nl.indexOf(translations[i]) !== -1) return true;
@@ -6085,8 +6190,8 @@ with col_right:
             <div style="flex:1;">
                 <span style="color:#94a3b8;font-size:13px;font-weight:bold;text-decoration:underline dotted rgba(148,163,184,.55);text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer;" title="Open moon calendar">🌙 MOON PHASE</span>
                 <div style="display:flex;align-items:center;gap:8px;margin-top:5px;">
-                    <img src="data:image/svg+xml;base64,{_moon_img_b64(target_date)}" width="42" height="42" alt="moon" style="display:block;flex-shrink:0;">
-                    <span style="font-size:28px;font-weight:bold;color:#fbbf24;">{moon_pct}%</span>
+                    <img class="moonpct-img" src="data:image/svg+xml;base64,{_moon_img_b64(target_date)}" width="42" height="42" alt="moon" style="display:block;flex-shrink:0;">
+                    <span class="moonpct-val" style="font-size:28px;font-weight:bold;color:#fbbf24;">{moon_pct}%</span>
                 </div>
             </div>
             <div style="flex:1;border-left:1px solid #334155;padding-left:10px;">
@@ -6268,7 +6373,7 @@ with col_left:
         )
     _dyn_parts.append(
         f".st-key-nav1 .st-key-dbtn_{_sel_i} button{{"
-        "background:linear-gradient(180deg,rgba(110,231,183,.62),rgba(16,185,129,.48) 55%,rgba(5,150,105,.55)) !important;border:1px solid rgba(167,243,208,.85) !important;border-bottom-color:#065f46 !important;"
+        "background:linear-gradient(180deg,rgba(110,231,183,.62),rgba(16,185,129,.48) 55%,rgba(5,150,105,.55)) !important;border:1px solid rgba(167,243,208,.85) !important;border-bottom-color:rgba(167,243,208,.85) !important;"
         "box-shadow:0 3px 0 #065f46,0 7px 16px rgba(16,185,129,.45),0 0 18px rgba(52,211,153,.35),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 5px rgba(6,95,70,.40) !important;}}"
         f".st-key-nav1 .st-key-dbtn_{_sel_i} button::before{{opacity:1 !important;}}"
         f".st-key-nav1 .st-key-dbtn_{_sel_i} button p{{color:#ffffff !important;text-shadow:0 1px 6px rgba(0,0,0,.45) !important;}}"
@@ -7128,6 +7233,18 @@ _SKY_ICON_JS = """
       var p = function(n){ return (n < 10 ? '0' : '') + n; };
       var d = new Date(t);
       var str = d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':00';
+      try {
+        var mm = window.__moonMap; if (mm) {
+          var nd = new Date(t - 12 * 3600 * 1000);
+          var key = nd.getUTCFullYear() + '-' + p(nd.getUTCMonth() + 1) + '-' + p(nd.getUTCDate());
+          var e = mm[key];
+          if (e && window.__moonKey !== key) {
+            window.__moonKey = key;
+            document.querySelectorAll('.moonpct-val').forEach(function(el){ el.textContent = e[0] + '%'; });
+            document.querySelectorAll('.moonpct-img').forEach(function(el){ el.src = 'data:image/svg+xml;base64,' + e[1]; });
+          }
+        }
+      } catch (e2) {}
       u['images[0].x'] = str; u['images[0].y'] = s; u['images[1].x'] = str; u['images[1].y'] = m;
       gd.__skyBusy = 1;
       Plotly.relayout(gd, u).then(function(){ gd.__skyBusy = 0; }, function(){ gd.__skyBusy = 0; });
@@ -7151,6 +7268,15 @@ _SKY_ICON_JS = """
 })();
 """
 _sky_chart(float(st.session_state.lat), float(st.session_state.lon), float(loc_utc_offset_h), target_date)
+import datetime as _dtm
+_moon_map = {}
+for _k in range(-7, 8):
+    try:
+        _dk = target_date + _dtm.timedelta(days=_k)
+        _moon_map[_dk.strftime("%Y-%m-%d")] = [get_moon_phase_percent(_dk)[0], _moon_img_b64(_dk)]
+    except Exception:
+        pass
+_mkw_comp.html("<script>(function(){try{var P=window.parent;P.__moonMap=" + _json_sel.dumps(_moon_map) + ";P.__moonKey=null;}catch(e){}})();</script>", height=0)
 _mkw_comp.html("<script>(function(){try{var P=window.parent;if(P.__skyIconBind)return;var s=P.document.createElement('script');s.textContent=" + _json_sel.dumps(_SKY_ICON_JS).replace('</', '<\\/') + ";P.document.head.appendChild(s);}catch(e){}})();</script>", height=0)
 
 # Legend note
