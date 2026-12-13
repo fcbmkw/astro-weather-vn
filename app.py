@@ -504,14 +504,20 @@ def _vn_en_part(s: str) -> str:
     out = " ".join(toks).strip() or s
     return _EN_PART_FIX.get(out, out)
 
+def _vi_only(head: str) -> str:
+    """Chỉ giữ phần tiếng Việt của tên (bỏ phần tiếng Anh đứng trước); không có phần Việt thì giữ nguyên."""
+    en = _vn_en_part(head)
+    vi = head[len(en):].strip() if head.startswith(en) else ""
+    return vi or head
+
 def _disp_name(name: str) -> str:
     """Tên hiển thị gọn: bỏ số thứ tự đầu + phần tiếng Việt, giữ tỉnh.
     '1. Long Coc Tea Hill Đồi chè Long Cốc, Phu Tho' -> 'Long Coc Tea Hill, Phu Tho'. Chỉ dùng để HIỂN THỊ."""
     n = _strip_loc_num(name or "")
     if "," in n:
         head, prov = n.rsplit(",", 1)
-        return f"{_vn_en_part(head.strip())}, {prov.strip()}"
-    return _vn_en_part(n) if n else (name or "")
+        return f"{_vi_only(head.strip())}, {prov.strip()}"
+    return _vi_only(n) if n else (name or "")
 
 def _disp_name_html(name: str) -> str:
     """Tên hiển thị tô màu cam, dùng trong tiêu đề."""
@@ -4141,6 +4147,26 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         var show = _panelOpen || document.activeElement === inp || !!inp.value;
         inp.style.display = show ? '' : 'none';
         if (!show) clr.style.display = 'none';
+        _fitW();
+      }
+      // Điện thoại: ô search chỉ rộng vừa chữ "Search location…"; menu & danh sách kết quả rộng bằng đúng ô search
+      function _fitW(){
+        try {
+          if (map.getSize().x > 600) {
+            inp.style.width = ''; inp.style.flex = '';
+            panel.style.width = ''; panel.style.minWidth = ''; panel.style.marginLeft = '';
+            dropdown.style.width = ''; dropdown.style.left = ''; return;
+          }
+          var sp = document.createElement('span');
+          sp.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:' + getComputedStyle(inp).font;
+          sp.textContent = inp.placeholder; document.body.appendChild(sp);
+          var tw = sp.getBoundingClientRect().width; document.body.removeChild(sp);
+          inp.style.flex = 'none'; inp.style.width = (Math.ceil(tw) + 3) + 'px';
+          // menu & kết quả rộng đúng bằng ô search: panel width:0 + min-width:100% (không làm rộng khung bọc), dropdown absolute 100%
+          panel.style.boxSizing = dropdown.style.boxSizing = 'border-box';
+          panel.style.width = '0'; panel.style.minWidth = '100%'; panel.style.marginLeft = '0';
+          dropdown.style.width = '100%'; dropdown.style.left = '0';
+        } catch (e) {}
       }
       function _closePanel(){ if (_panelOpen) _setPanel(false); }
       L.DomEvent.on(tog, 'click', function(){ _setPanel(!_panelOpen); });
@@ -4155,7 +4181,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         if (_first && (true)) _setPanel(true);
       } catch (e) {} }, 700); });
       L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel);
-      map.on('resize', function(){ if (_panelOpen) _sizePanel(); });
+      map.on('resize', function(){ if (_panelOpen) _sizePanel(); _fitW(); });
       document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') _closePanel(); });
       try { window.parent.addEventListener('astro-wx', function(){ if (_panelOpen) { var s0 = panel.scrollTop; _buildPanel(); panel.scrollTop = s0; } }); } catch (e) {}
 
@@ -4174,10 +4200,11 @@ _SEARCH_CTRL_TEMPLATE = Template("""
         inp.value = '';
         dropdown.style.display = 'none';
         clr.style.display = 'none';
-        map.setView([item.lat, item.lon], 8, {animate:true, duration:0.8});
+        var _z = item.z || 8;
+        map.setView([item.lat, item.lon], _z, {animate:true, duration:0.8});
         // Fly Windy to same location
         if (typeof window.flyWindy === 'function') {
-          window.flyWindy(item.lat, item.lon, 8);
+          window.flyWindy(item.lat, item.lon, _z);
         }
         // Fire synthetic click so Python receives last_clicked and updates session state.
         // Delay 900ms to let map animation finish first.
@@ -4260,6 +4287,52 @@ _SEARCH_CTRL_TEMPLATE = Template("""
             err.textContent = 'Geocoding error';
             dropdown.style.display = 'block';
           });
+      }
+
+      // ── Địa điểm ngoài database (quận/huyện/thành phố/địa danh): gợi ý trực tiếp qua geocoding, chọn → ghim đúng chỗ đó ──
+      var _GEO_CC = 'VN', _GEO_LANG = 'vi', _geoTok = 0, _geoTimer = null;
+      function _geoRows(list, q, tok){
+        if (tok !== _geoTok || inp.value.trim().toLowerCase().replace(/\s+/g,' ') !== q) return;
+        list = list.filter(function(p){
+          return !_DB.some(function(d){ return Math.abs(d.lat - p.lat) < 0.03 && Math.abs(d.lon - p.lon) < 0.03; });
+        }).slice(0, 5);
+        if (!list.length) return;
+        if (!_items.length) { dropdown.innerHTML = ''; }
+        var h = L.DomUtil.create('div', '', dropdown);
+        h.style.cssText = 'padding:6px 6px 4px;font-size:9.5px;color:#cbd5e1;opacity:.7;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;';
+        h.textContent = 'Places';
+        list.forEach(function(p){
+          var el = _mkRow({it: {name: p.name, lat: p.lat, lon: p.lon, z: 10, place: true}, name: p.name, pref: p.pref});
+          dropdown.appendChild(el);
+          var i = _items.length; _items.push(el);
+          L.DomEvent.on(el, 'mouseover', function(){ _highlight(i); });
+        });
+        dropdown.style.display = 'block';
+      }
+      function _placesSearch(q){
+        if (_geoTimer) clearTimeout(_geoTimer);
+        if (q.length < 2) return;
+        var tok = ++_geoTok;
+        _geoTimer = setTimeout(function(){
+          var u = 'https://geocoding-api.open-meteo.com/v1/search?count=8&format=json&language=' + _GEO_LANG
+            + '&countryCode=' + _GEO_CC + '&name=' + encodeURIComponent(q);
+          fetch(u).then(function(r){ return r.json(); }).then(function(d){
+            var L1 = (d && d.results || []).map(function(r){
+              return {name: r.name, pref: [r.admin2, r.admin1].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(', '), lat: r.latitude, lon: r.longitude};
+            });
+            if (L1.length) return _geoRows(L1, q, tok);
+            var n = 'https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&accept-language=' + _GEO_LANG
+              + '&countrycodes=' + _GEO_CC.toLowerCase() + '&q=' + encodeURIComponent(q);
+            return fetch(n).then(function(r){ return r.json(); }).then(function(a){
+              _geoRows((a || []).map(function(r){
+                var ad = r.address || {};
+                return {name: (r.name || (r.display_name || '').split(',')[0]),
+                        pref: [ad.city || ad.town || ad.county || '', ad.state || ad.province || ''].filter(Boolean).join(', '),
+                        lat: parseFloat(r.lat), lon: parseFloat(r.lon)};
+              }), q, tok);
+            });
+          }).catch(function(){});
+        }, 350);
       }
 
       // ── Input events ───────────────────────────────────────────────────────
@@ -4483,6 +4556,7 @@ _SEARCH_CTRL_TEMPLATE = Template("""
           return false;
         });
         _buildDropdown(results);
+        _placesSearch(q);
       });
 
       L.DomEvent.on(inp, 'keydown', function(e){
@@ -5867,7 +5941,7 @@ _sel_key = next((f"{c[0]:.4f},{c[1]:.4f}" for c in LOCATION_DATABASE.values()
 import json as _json_sel
 _sel_payload = _json_sel.dumps({
     "lat": round(float(st.session_state.lat), 5), "lon": round(float(st.session_state.lon), 5),
-    "k": _sel_key, "name": _strip_loc_num(str(st.session_state.location_name)),
+    "k": _sel_key, "name": _disp_name(str(st.session_state.location_name)),
     "tok": st.session_state.get("_tip_click_id", 0), "sec": _TIP_SECONDS,
     "rings": [[round(float(_r[1]), 5), round(float(_r[2]), 5)] for _r in (st.session_state.get("_ai_rings") or [])],
 }, ensure_ascii=False).replace("</", "<\\/")
@@ -6243,12 +6317,12 @@ with col_right:
     _TH_ENABLED = True    # đặt False để tắt hẳn Today Highlight (không tải thời tiết thêm)
     _TH_TIME_BUDGET = 40  # giây: tổng thời gian tối đa dành cho Today Highlight
     _TH_REGIONS = ["bac", "trung", "nam"]
-    _TH_LABELS  = {"bac": "North", "trung": "Central", "nam": "South"}
+    _TH_LABELS  = {"bac": "Miền Bắc", "trung": "Miền Trung", "nam": "Miền Nam"}
     _TH_MAX_SHOW = 3   # số địa điểm hiển thị tối đa mỗi vùng (còn lại gộp thành +N)
 
     def _th_short(name):
         n = _strip_loc_num(name).rsplit(",", 1)[0].strip()
-        return _vn_en_part(n) or name
+        return _vi_only(n) or name
 
     @st.cache_data(ttl=1800, show_spinner=False)
     def _week_highlight_data(source, day_key):
@@ -7102,7 +7176,7 @@ def _sky_chart(lat, lon, utc_off_h, moon_date):
     now_local = now_local.replace(second=0, microsecond=0)
     now_local -= timedelta(minutes=now_local.minute % _STEP)
     data_t0 = now_local - timedelta(hours=24)
-    data_h = 72
+    data_h = 240                                # now−24h … now+9 ngày (10 ngày)
     view_a, view_b = now_local - timedelta(hours=3), now_local + timedelta(hours=9)
     moon_b64 = _moon_img_b64(moon_date, ring=True, halo=True)   # pha trăng = đêm đang chọn (giống khung MOON PHASE)
 
@@ -7241,10 +7315,12 @@ _SKY_ICON_JS = """
           if (e && window.__moonKey !== key) {
             window.__moonKey = key;
             document.querySelectorAll('.moonpct-val').forEach(function(el){ el.textContent = e[0] + '%'; });
+            window.__moonRing = 'data:image/svg+xml;base64,' + e[2];
             document.querySelectorAll('.moonpct-img').forEach(function(el){ el.src = 'data:image/svg+xml;base64,' + e[1]; });
           }
         }
       } catch (e2) {}
+      if (window.__moonRing && window.__moonRingSet !== window.__moonRing) { u['images[1].source'] = window.__moonRing; window.__moonRingSet = window.__moonRing; }
       u['images[0].x'] = str; u['images[0].y'] = s; u['images[1].x'] = str; u['images[1].y'] = m;
       gd.__skyBusy = 1;
       Plotly.relayout(gd, u).then(function(){ gd.__skyBusy = 0; }, function(){ gd.__skyBusy = 0; });
@@ -7270,10 +7346,10 @@ _SKY_ICON_JS = """
 _sky_chart(float(st.session_state.lat), float(st.session_state.lon), float(loc_utc_offset_h), target_date)
 import datetime as _dtm
 _moon_map = {}
-for _k in range(-7, 8):
+for _k in range(-3, 12):
     try:
         _dk = target_date + _dtm.timedelta(days=_k)
-        _moon_map[_dk.strftime("%Y-%m-%d")] = [get_moon_phase_percent(_dk)[0], _moon_img_b64(_dk)]
+        _moon_map[_dk.strftime("%Y-%m-%d")] = [get_moon_phase_percent(_dk)[0], _moon_img_b64(_dk), _moon_img_b64(_dk, ring=True, halo=True)]
     except Exception:
         pass
 _mkw_comp.html("<script>(function(){try{var P=window.parent;P.__moonMap=" + _json_sel.dumps(_moon_map) + ";P.__moonKey=null;}catch(e){}})();</script>", height=0)
