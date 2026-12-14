@@ -3133,14 +3133,27 @@ with _ai_panel:
 @st.cache_data(ttl=600, show_spinner=False)
 def _current_temp(lat3: float, lon3: float):
     """Nhiệt độ 2 m hiện tại tại toạ độ (lỗi → raise, cache_data không lưu lỗi)."""
-    r = requests.get("https://api.open-meteo.com/v1/forecast",
-                     params={"latitude": lat3, "longitude": lon3,
-                             "current": "temperature_2m,apparent_temperature,weather_code,is_day", "timezone": "auto"},
-                     timeout=6)
-    r.raise_for_status()
-    c = r.json()["current"]
+    _err = None
+    for _try in range(2):                                   # thử lại 1 lần (Open-Meteo đôi khi chậm / 429 thoáng qua)
+        try:
+            r = requests.get("https://api.open-meteo.com/v1/forecast",
+                             params={"latitude": lat3, "longitude": lon3,
+                                     "current": "temperature_2m,apparent_temperature,weather_code,is_day", "timezone": "auto"},
+                             timeout=8)
+            r.raise_for_status()
+            c = r.json()["current"]
+            break
+        except Exception as e:
+            _err = e
+            if "429" in str(e):          # bị giới hạn tần suất: thử lại ngay chỉ làm tệ hơn
+                break
+            time.sleep(0.8)
+    else:
+        raise _err
     return {"t": float(c["temperature_2m"]), "feels": c.get("apparent_temperature"), "time": str(c.get("time", "")),
-            "code": c.get("weather_code"), "day": c.get("is_day", 1)}
+            "code": c.get("weather_code"), "day": c.get("is_day", 1), "elev": r.json().get("elevation")}
+
+_TEMP_LAST = {}   # (lat3, lon3) -> lần đọc nhiệt độ hiện tại thành công gần nhất (dùng khi API báo 429/lỗi)
 
 
 # ── TẢI SONG SONG dữ liệu của địa điểm đang chọn ───────────────────────────────────────
@@ -6219,19 +6232,47 @@ _sky_temp_fragment = st.fragment(run_every="10m") if hasattr(st, "fragment") els
 @_sky_temp_fragment
 def _sky_temp_card(lat3, lon3, left_html):
     """Khung: [SKY QUALITY | TEMPERATURE]. Chạy lại mỗi 10 phút (không tải lại cả trang)."""
+    _fb_note = ""
     try:
-        d = _current_temp(lat3, lon3)
+        try:
+            d = _current_temp(lat3, lon3)
+            _TEMP_LAST[(lat3, lon3)] = d
+        except Exception:
+            d = _TEMP_LAST.get((lat3, lon3))            # 1) lần đọc thành công gần nhất
+            if d is not None:
+                _fb_note = ""
+            else:                                        # 2) số ước tính từ dữ liệu dự báo đã tải sẵn cho menu
+                _sm = None
+                for _k, _v in list(_wx_sum_store().items()):     # khoá lưu theo toạ độ gốc: tìm điểm gần nhất (<0.01°)
+                    try:
+                        _la, _lo = _k.split(",")
+                        if abs(float(_la) - lat3) < 0.01 and abs(float(_lo) - lon3) < 0.01:
+                            _sm = _v; break
+                    except Exception:
+                        pass
+                if not _sm:
+                    raise
+                _cd = {"clear": 0, "partly": 2, "cloudy": 3, "rain": 61, "snow": 71}.get(_sm[2])
+                d = {"t": float(_sm[0]), "feels": None, "time": "", "code": _cd, "day": 0}
+                _fb_note = ""
         _tv = d["t"]
         _icon = _wx_icon(d.get("code"), d.get("day", 1)) if d.get("code") is not None else ""
         _col = "#93c5fd" if _tv < 5 else ("#fbbf24" if _tv < 25 else "#fb923c")
-        _feels = f"Feels {round(float(d['feels']))}° · " if d.get("feels") is not None else ""
+        _feels = f"Feels like {round(float(d['feels']))}° · " if d.get("feels") is not None else ""
         _hhmm = d["time"][11:16] if len(d["time"]) >= 16 else ""
         _big = f'{_tv:.1f}°C'
-        _small = f'{_feels}{_hhmm}'
-    except Exception:
-        _col, _big, _small, _icon = "#64748b", "--", "unavailable", ""
+        if _tv <= 0:   # dưới 0°C: số nhấp nháy — 0°C chậm (2.4 s), càng lạnh càng nhanh, từ −20°C trở xuống nhanh nhất (0.35 s)
+            _dur = max(0.35, 2.4 + _tv * (2.05 / 20.0))
+            _blink = f"animation:tempblink {_dur:.2f}s ease-in-out infinite;"
+        else:
+            _blink = ""
+        _small = f'{_feels}{_hhmm}{_fb_note}'
+    except Exception as _e_tmp:
+        _col, _big, _icon, _blink = "#64748b", "--", "", ""
+        _small = f"unavailable ({type(_e_tmp).__name__}: {str(_e_tmp)[:60]})"
     _bl = "border-left:1px solid #334155;padding-left:10px;" if left_html else ""
     st.markdown(f"""
+        <style>@keyframes tempblink {{0%,100%{{opacity:1;text-shadow:0 0 6px #facc15,0 0 14px rgba(250,204,21,.85),0 0 26px rgba(250,204,21,.5)}}50%{{opacity:.35;text-shadow:0 0 2px rgba(250,204,21,.3)}}}}</style>
         <div class="metric-card">
             <div style="display:flex;gap:10px;">
                 {left_html}
@@ -6239,7 +6280,7 @@ def _sky_temp_card(lat3, lon3, left_html):
                     <span style="color:#94a3b8;font-size:12px;font-weight:bold;white-space:nowrap;">🌡️ TEMPERATURE NOW</span>
                     <div style="display:flex;align-items:center;gap:6px;margin-top:5px;line-height:1.2;">
                         <span style="font-size:28px;">{_icon}</span>
-                        <span style="font-size:28px;font-weight:bold;color:{_col};">{_big}</span>
+                        <span style="font-size:28px;font-weight:bold;color:{_col};{_blink}">{_big}</span>
                     </div>
                     <div style="font-size:12px;color:#94a3b8;margin-top:3px;">{_small}</div>
                 </div>
