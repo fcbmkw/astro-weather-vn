@@ -6928,15 +6928,15 @@ def _csc_build_html(hourly, lat, lon, utc_off_s, target_dt, now_local):
     p.append('</div></div>')  # grid + wide; cuộn kết thúc ở đây
     p.append('</div>')  # đóng #sc
 
-    p.append('<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px;'
+    _sel_lbl = "Tonight" if st.session_state.get("day_offset", 0) == 0 else "Selected night"
+    p.append('<div style="display:flex;flex-wrap:nowrap;white-space:nowrap;align-items:center;gap:8px;margin-top:8px;'
              'font-size:10px;color:#94a3b8;font-family:sans-serif;">'
-             '<span>Clear (dark blue)</span><div style="width:90px;height:6px;border-radius:3px;'
+             '<span>Clear</span><div style="width:56px;height:6px;border-radius:3px;'
              'background:linear-gradient(90deg,#0a2463,#1d4ed8,#3b82f6,#93c5fd,#dbeafe,#ffffff);"></div>'
-             '<span>Overcast (white)</span>'
+             '<span>Overcast</span>'
              '<span><span style="color:#facc15;">|</span> now</span>'
              '<span><span style="color:#ef4444;">|</span> midnight</span>'
-             '<span><span style="color:#fb923c;">&#9632;</span> selected night</span>'
-             '<span style="color:#64748b;">· drag ↔ to see days 4–7</span>'
+             f'<span><span style="color:#fb923c;">&#9632;</span> {_sel_lbl}</span>'
              '</div>')
     p.append('</div>')  # đóng khung ngoài (sau chú thích)
     _sel_idx = next((i for i, (d, day, h) in enumerate(cols)
