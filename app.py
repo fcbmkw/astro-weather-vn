@@ -130,6 +130,21 @@ LOCATION_DATABASE = {
     "98. Hon Son Island Đảo Hòn Sơn, Kien Giang": [9.8000, 104.8333],
     "99. U Minh Ha Park Vườn quốc gia U Minh Hạ, Ca Mau": [9.2500, 104.9167],
     "100. Ca Mau Cape Mũi Cà Mau, Ca Mau": [8.6083, 104.7167],
+    '101. Muong Thanh Valley Thung lũng Mường Thanh, Dien Bien': [21.383, 103.02],
+    '102. Pa Khoang Lake Hồ Pá Khoang, Dien Bien': [21.45, 102.92],
+    '103. Muong Phang Command Post Đồi Mường Phăng, Dien Bien': [21.5, 103.15],
+    '104. Pha Din Pass Đèo Pha Đin, Dien Bien': [21.536, 103.441],
+    '105. Tay Trang Border Gate Cửa khẩu Tây Trang, Dien Bien': [21.22, 102.9],
+    '106. Woody Island Đảo Phú Lâm, Da Nang': [16.834, 112.334],
+    '107. Pattle Island Đảo Hoàng Sa, Da Nang': [16.533, 111.607],
+    '108. Triton Island Đảo Tri Tôn, Da Nang': [15.783, 111.2],
+    '109. Lincoln Island Đảo Linh Côn, Da Nang': [16.667, 112.733],
+    '110. Spratly Island Đảo Trường Sa Lớn, Khanh Hoa': [8.644, 111.92],
+    '111. Southwest Cay Đảo Song Tử Tây, Khanh Hoa': [11.426, 114.332],
+    '112. Sin Cowe Island Đảo Sinh Tồn, Khanh Hoa': [9.883, 114.333],
+    '113. Namyit Island Đảo Nam Yết, Khanh Hoa': [10.181, 114.366],
+    '114. West London Reef Đá Tây, Khanh Hoa': [8.85, 112.217],
+    '115. Amboyna Cay Đảo An Bang, Khanh Hoa': [7.883, 112.917],
 }
 
 # Quận/huyện/thành phố của từng địa điểm — KHÔNG hiện ra giao diện, chỉ dùng khi user search (vd "miura")
@@ -234,6 +249,21 @@ LOCATION_AREA = {
     '98. Hon Son Island Đảo Hòn Sơn, Kien Giang': 'Kien Hai',
     '99. U Minh Ha Park Vườn quốc gia U Minh Hạ, Ca Mau': 'U Minh',
     '100. Ca Mau Cape Mũi Cà Mau, Ca Mau': 'Nam Can',
+    '101. Muong Thanh Valley Thung lũng Mường Thanh, Dien Bien': 'Dien Bien Phu city',
+    '102. Pa Khoang Lake Hồ Pá Khoang, Dien Bien': 'Dien Bien district',
+    '103. Muong Phang Command Post Đồi Mường Phăng, Dien Bien': 'Dien Bien district',
+    '104. Pha Din Pass Đèo Pha Đin, Dien Bien': 'Tuan Giao',
+    '105. Tay Trang Border Gate Cửa khẩu Tây Trang, Dien Bien': 'Dien Bien district',
+    '106. Woody Island Đảo Phú Lâm, Da Nang': 'Hoang Sa (Hoàng Sa) district',
+    '107. Pattle Island Đảo Hoàng Sa, Da Nang': 'Hoang Sa (Hoàng Sa) district',
+    '108. Triton Island Đảo Tri Tôn, Da Nang': 'Hoang Sa (Hoàng Sa) district',
+    '109. Lincoln Island Đảo Linh Côn, Da Nang': 'Hoang Sa (Hoàng Sa) district',
+    '110. Spratly Island Đảo Trường Sa Lớn, Khanh Hoa': 'Truong Sa (Trường Sa) district',
+    '111. Southwest Cay Đảo Song Tử Tây, Khanh Hoa': 'Truong Sa (Trường Sa) district',
+    '112. Sin Cowe Island Đảo Sinh Tồn, Khanh Hoa': 'Truong Sa (Trường Sa) district',
+    '113. Namyit Island Đảo Nam Yết, Khanh Hoa': 'Truong Sa (Trường Sa) district',
+    '114. West London Reef Đá Tây, Khanh Hoa': 'Truong Sa (Trường Sa) district',
+    '115. Amboyna Cay Đảo An Bang, Khanh Hoa': 'Truong Sa (Trường Sa) district',
 }
 
 
@@ -1977,7 +2007,7 @@ _FAV_ALL = list(LOCATION_DATABASE.items())
 # ── REGION REGISTRY — Việt Nam chia theo 3 miền địa lý (Bắc/Trung/Nam) + "vietnam" (toàn quốc) ──
 # Mỗi vùng áp dụng đồng nhất cho cả 3 loại lệnh: <region> (scan) / best <region> / tonight <region>
 _REGIONS = {
-    "bac":   {"Ha Giang", "Cao Bang", "Lang Son", "Lao Cai", "Yen Bai", "Bac Kan", "Bac Giang",
+    "bac":   {"Dien Bien", "Ha Giang", "Cao Bang", "Lang Son", "Lao Cai", "Yen Bai", "Bac Kan", "Bac Giang",
               "Phu Tho", "Vinh Phuc", "Hanoi", "Hoa Binh", "Son La", "Quang Ninh",
               "Nam Dinh", "Ninh Binh"},
     "trung": {"Thanh Hoa", "Nghe An", "Quang Binh", "Quang Tri", "Thua Thien Hue", "Da Nang",
@@ -7338,7 +7368,7 @@ def _sky_chart(lat, lon, utc_off_h, moon_date):
                    tickmode="linear", tick0=0, dtick=20, ticks="", ticklabelposition="inside", automargin=False),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0,
                     font=dict(color="#cbd5e1"), bgcolor="rgba(0,0,0,0)"),
-        margin=dict(l=4, r=4, t=40, b=4), hovermode=False, dragmode="pan",
+        margin=dict(l=4, r=4, t=40, b=4), hovermode=False, dragmode=False,
         uirevision=f"sky-{lat:.3f}-{lon:.3f}",
         meta=dict(home=[view_a.isoformat(), view_b.isoformat()]))
     st.plotly_chart(fig, use_container_width=True,
@@ -7435,6 +7465,36 @@ _SKY_ICON_JS = """
     if (gd.__skyBound) return; gd.__skyBound = 1;
     gd.on('plotly_relayout', function(){ syncHome(gd); });
     gd.on('plotly_afterplot', function(){ syncHome(gd); });
+    // Kéo NGANG để dịch biểu đồ (tự xử lý, thay cho dragmode pan của Plotly vốn chặn luôn thao tác cuộn trang);
+    // kéo DỌC thì không đụng tới → trang cuộn bình thường (chuột lẫn cảm ứng).
+    (function(){
+      var sx = 0, sy = 0, r0 = null, mode = null, pend = null, raf = 0, isMouse = false;
+      function begin(x, y, mouse){
+        var r = gd._fullLayout && gd._fullLayout.xaxis && gd._fullLayout.xaxis.range; if (!r) return;
+        sx = x; sy = y; r0 = [ms(r[0]), ms(r[1])]; mode = null; isMouse = mouse;
+      }
+      function apply(){
+        raf = 0; if (!pend) return; var q = pend; pend = null;
+        try { Plotly.relayout(gd, {'xaxis.range': [new Date(q[0]).toISOString().slice(0, 19), new Date(q[1]).toISOString().slice(0, 19)]}); } catch (e) {}
+      }
+      function move(x, y, ev){
+        if (!r0) return; var dx = x - sx, dy = y - sy;
+        if (mode === null) { if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return; mode = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; }
+        if (mode !== 'h') return;
+        if (ev && ev.cancelable) ev.preventDefault();
+        var w = (gd._fullLayout && gd._fullLayout._size && gd._fullLayout._size.w) || gd.clientWidth || 300;
+        var shift = -dx / w * (r0[1] - r0[0]);
+        pend = [r0[0] + shift, r0[1] + shift];
+        if (!raf) raf = requestAnimationFrame(apply);
+      }
+      function end(){ r0 = null; mode = null; }
+      gd.addEventListener('touchstart', function(e){ if (e.touches.length === 1) begin(e.touches[0].clientX, e.touches[0].clientY, false); else end(); }, {passive: true});
+      gd.addEventListener('touchmove', function(e){ if (e.touches.length === 1 && !isMouse) move(e.touches[0].clientX, e.touches[0].clientY, e); }, {passive: false});
+      gd.addEventListener('touchend', end, {passive: true}); gd.addEventListener('touchcancel', end, {passive: true});
+      gd.addEventListener('mousedown', function(e){ if (e.button !== 0 || (e.target && e.target.closest && e.target.closest('.sky-home'))) return; begin(e.clientX, e.clientY, true); e.preventDefault(); });
+      window.addEventListener('mousemove', function(e){ if (r0 && isMouse) move(e.clientX, e.clientY, null); });
+      window.addEventListener('mouseup', function(){ if (isMouse) end(); });
+    })();
     var q = 0;
     function sched(ev){
       if (gd.__skyBusy) return;
