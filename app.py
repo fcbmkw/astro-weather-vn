@@ -2159,9 +2159,11 @@ def _run_best_scan(region="bac", limit=3):
     # candidates: list of (tier_rank, is_weekend, streak, good_hours, date, day_off, loc_name, loc_coords, verdict, moon_illum)
     candidates = []
     _fallback_tiers = Counter()
+    _moon_seen = []
     for day_off in range(0, 7):
         d = (_night_base_ict + timedelta(days=day_off)).replace(tzinfo=None)
         moon_illum, _ = get_moon_phase_percent(d)
+        _moon_seen.append(moon_illum)
         if moon_illum >= 41.5:
             continue
         is_weekend = d.weekday() in _WEEKEND_DAYS
@@ -2191,6 +2193,11 @@ def _run_best_scan(region="bac", limit=3):
             good_hours = verdict.get("good_hours", 0)
             candidates.append((rank, int(is_weekend), streak, good_hours, d, day_off, loc_name, loc_coords, verdict, moon_illum))
 
+    if not candidates and not _fallback_tiers and _moon_seen and min(_moon_seen) >= 41.5:
+        # Mọi đêm trong 7 ngày đều trăng sáng ≥41.5% nên bị loại — KHÔNG phải lỗi dữ liệu thời tiết
+        return {"_fallback": True,
+                "_fallback_label": "moon too bright every night this week (moon illumination %.0f%%-%.0f%%, "
+                                   "threshold 41.5%%) - weather data loaded fine" % (min(_moon_seen), max(_moon_seen))}
     if not candidates:
         return {"_fallback": True, "_fallback_label": _summarize_fallback_tiers(_fallback_tiers)} if _fallback_tiers else None
 
