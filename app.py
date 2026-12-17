@@ -1175,7 +1175,7 @@ def _wx_prefetch(coords, workers=8, budget=25):
         if res and res[2] != "offline":      # lỗi thì bỏ qua điểm này
             store["data"][c] = res
             store["at"][c] = now
-            _sm = _wx_tonight_summary(res[0], res[1])
+            _sm = _wx_tonight_summary(res[0], res[1]) if res else None
             if _sm:
                 _wx_sum_store()[f"{c[0]:.4f},{c[1]:.4f}"] = _sm
 
@@ -1279,7 +1279,7 @@ def _start_wx_warmup():
                         if res and res[2] != "offline":
                             store["data"][c] = res
                             store["at"][c] = _t.time()
-                            _sm = _wx_tonight_summary(res[0], res[1])
+                            _sm = _wx_tonight_summary(res[0], res[1]) if res else None
                             if _sm:
                                 _sum[f"{c[0]:.4f},{c[1]:.4f}"] = _sm
             except Exception:
